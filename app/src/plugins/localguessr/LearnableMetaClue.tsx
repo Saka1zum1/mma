@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+﻿import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { t, useT } from "@/lib/i18n";
 import { loadLearnableMetaClue, type LearnableMetaClue } from "./learnableMeta";
 
@@ -64,9 +64,9 @@ export function LearnableMetaCluePanel({
 	};
 
 	return (
-		<aside className="gg-lm-clue" data-qa="learnable-meta-clue" style={{ left: pos.x, top: pos.y }}>
+		<aside className="lg-lm-clue" data-qa="learnable-meta-clue" style={{ left: pos.x, top: pos.y }}>
 			<header
-				className="gg-lm-clue__title"
+				className="lg-lm-clue__title"
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
 				onPointerUp={() => {
@@ -78,29 +78,29 @@ export function LearnableMetaCluePanel({
 					{t("Open")}
 				</a>
 			</header>
-			{clue === "loading" && <p className="gg-lm-clue__status">{t("Loading clue…")}</p>}
+			{clue === "loading" && <p className="lg-lm-clue__status">{t("Loading clue…")}</p>}
 			{clue === "empty" && (
-				<p className="gg-lm-clue__status">{t("No clue for this panorama.")}</p>
+				<p className="lg-lm-clue__status">{t("No clue for this panorama.")}</p>
 			)}
 			{clue === "error" && (
-				<p className="gg-lm-clue__status">{t("Could not load the Learnable Meta clue.")}</p>
+				<p className="lg-lm-clue__status">{t("Could not load the Learnable Meta clue.")}</p>
 			)}
 			{clue && typeof clue === "object" && (
-				<div className="gg-lm-clue__body">
+				<div className="lg-lm-clue__body">
 					{(clue.country || clue.metaName) && (
-						<p className="gg-lm-clue__heading">
+						<p className="lg-lm-clue__heading">
 							{clue.country && <strong>{clue.country}</strong>}
 							{clue.country && clue.metaName ? " — " : ""}
 							{clue.metaName}
 						</p>
 					)}
-					{clue.note && <p className="gg-lm-clue__note">{clue.note}</p>}
-					{clue.footer && <p className="gg-lm-clue__footer">{clue.footer}</p>}
+					{clue.note && <p className="lg-lm-clue__note">{clue.note}</p>}
+					{clue.footer && <p className="lg-lm-clue__footer">{clue.footer}</p>}
 					{image && (
-						<div className="gg-lm-clue__images">
+						<div className="lg-lm-clue__images">
 							<img src={image} alt="" />
 							{images.length > 1 && (
-								<div className="gg-lm-clue__nav">
+								<div className="lg-lm-clue__nav">
 									<button
 										type="button"
 										onClick={() =>

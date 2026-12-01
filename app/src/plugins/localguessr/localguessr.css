@@ -1,0 +1,1203 @@
+.lg-sidebar .plugin-section {
+	flex-shrink: 0;
+}
+
+.lg-sidebar__saved {
+	max-height: 24rem;
+	overflow-y: auto;
+	margin: 0 -0.25rem -0.5rem 0;
+	padding: 0 0.25rem 0.5rem 0;
+}
+
+.entry-list__name {
+	font-weight: 600;
+}
+.entry-list__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.6rem;
+	color: var(--text-2, #aaa);
+	font-size: 0.8rem;
+}
+.lg-history .entry-list__card {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+}
+
+.lg-history__tabs {
+	align-self: start;
+	justify-self: start;
+	margin-bottom: 12px;
+}
+
+/* ---- Stats ---- */
+
+.lg-stats {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	padding-bottom: 8px;
+}
+
+.lg-stats .segmented {
+	align-self: flex-start;
+}
+
+.lg-stats__tiles {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+
+.lg-stats__tile {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 10px 12px;
+	border-radius: var(--radius-2);
+	background: var(--surface-1);
+}
+
+.lg-stats__tile-label {
+	font-size: 12px;
+	color: var(--text-2);
+}
+
+.lg-stats__tile-value {
+	font-size: 22px;
+	font-weight: 600;
+	color: var(--text-1);
+}
+
+.lg-stats__trend {
+	margin: 0;
+}
+
+.lg-stats__caption {
+	margin-bottom: 6px;
+	font-size: 12px;
+	color: var(--text-2);
+}
+
+.lg-stats__chart {
+	position: relative;
+}
+
+.lg-stats__chart svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+
+.lg-stats__grid,
+.lg-stats__crosshair,
+.lg-stats__line {
+	vector-effect: non-scaling-stroke;
+}
+
+.lg-stats__grid {
+	stroke: var(--border-subtle);
+	stroke-width: 1;
+}
+
+.lg-stats__crosshair {
+	stroke: var(--border-strong);
+	stroke-width: 1;
+}
+
+.lg-stats__tick {
+	fill: var(--text-3);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+}
+
+.lg-stats__line {
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.lg-stats__dot {
+	fill: var(--accent);
+	stroke: var(--modal-bg);
+	stroke-width: 2;
+}
+
+.lg-stats__tooltip {
+	position: absolute;
+	transform: translate(-50%, calc(-100% - 10px));
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 4px 8px;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-1);
+	background: var(--surface-3);
+	box-shadow: var(--shadow-2);
+	font-size: 11px;
+	color: var(--text-2);
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.lg-stats__tooltip strong {
+	font-size: 13px;
+	color: var(--text-1);
+}
+
+.lg-stats__country {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.lg-stats__meter {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.lg-stats__meter-bar {
+	flex: none;
+	width: 64px;
+	min-width: 0;
+}
+
+/* ---- Game overlay ---- */
+
+.lg-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	background: var(--surface-0);
+}
+
+.lg-round {
+	position: absolute;
+	inset: 0;
+}
+
+.lg-round__pano,
+.lg-pano,
+.lg-pano__host {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+/* V hides the interface while playing; the result always shows. */
+.lg-round--bare:not(.lg-round--result)
+	:is(
+		.lg-hud,
+		.lg-round__tools,
+		.lg-round__close,
+		.lg-round__restart,
+		.lg-round__compass,
+		.lg-round__compass-tape,
+		.lg-round__map-slot
+	) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.lg-hud,
+.lg-round__tools,
+.lg-round__close,
+.lg-round__restart,
+.lg-round__map-slot {
+	transition: opacity var(--dur) var(--ease-standard);
+}
+
+/* The pano stays mounted through the result phase; it is only hidden. */
+.lg-round--result .lg-round__pano {
+	visibility: hidden;
+}
+
+.lg-pano__shield {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+}
+
+.lg-pano__error {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: var(--text-2);
+	background: var(--surface-0);
+}
+
+/* The game's notices are one dark pill, top-left, clear of the HUD and the result bar. */
+body:has(.lg-overlay[data-plugin-overlay]) .toast-container {
+	top: 12px;
+	bottom: auto;
+	left: 12px;
+	align-items: flex-start;
+	transform: none;
+}
+
+.lg-restart,
+body:has(.lg-overlay[data-plugin-overlay]) .toast-entry {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 16px;
+	border: none;
+	border-radius: 999px;
+	background: #000b;
+	backdrop-filter: blur(8px);
+	box-shadow: none;
+	color: var(--text-1);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+/* A new game lands the instant its key is pressed, before its rounds are drawn. */
+.lg-restart {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	z-index: 20;
+	padding-left: 12px;
+	transform-origin: left center;
+	pointer-events: none;
+	animation: lg-restart 1.1s var(--ease-standard) forwards;
+}
+
+@keyframes lg-restart {
+	0% {
+		opacity: 1;
+		transform: scale(0.94);
+	}
+	12% {
+		transform: scale(1);
+	}
+	70% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+/* ---- Compass ---- */
+
+.lg-round__compass {
+	position: absolute;
+	bottom: 12px;
+	left: 12px;
+	z-index: 6;
+	/* Must accept clicks: ctrl+click cycles linked panos via CompassControl. */
+	pointer-events: auto;
+}
+
+.lg-round__compass .embed-controls__control {
+	/* CompassControl ships editor embed insets; ignore them in the game HUD. */
+	position: static !important;
+	inset: auto !important;
+}
+
+.lg-round__compass-tape {
+	position: absolute;
+	/* Sit below the HUD strip so the heading tape never covers map/score chips. */
+	top: 84px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 3;
+	pointer-events: none;
+}
+
+/* ---- HUD ---- */
+
+.lg-hud {
+	position: absolute;
+	top: 12px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 5;
+	display: flex;
+	padding: 3px;
+	border-radius: 12px;
+	background: #000a;
+	backdrop-filter: blur(8px);
+}
+
+.lg-hud__item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 72px;
+	padding: 5px 16px;
+}
+
+.lg-hud__item + .lg-hud__item {
+	border-left: 1px solid #ffffff1f;
+}
+
+.lg-hud__value {
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--text-1);
+	font-variant-numeric: tabular-nums;
+	max-width: 220px;
+}
+
+.lg-hud__of {
+	color: var(--text-2);
+}
+
+.lg-hud__item--score .lg-hud__value {
+	font-weight: 700;
+	color: var(--accent-hover);
+}
+
+.lg-timer--low {
+	color: var(--destructive-text);
+}
+
+.lg-round__close,
+.lg-round__restart {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	z-index: 5;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	min-width: 0;
+	border-radius: 50%;
+	background: #0009;
+}
+
+.lg-round__tools {
+	position: absolute;
+	top: 50%;
+	left: 12px;
+	transform: translateY(-50%);
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 24px;
+	background: #000a;
+	backdrop-filter: blur(8px);
+}
+
+.lg-round__tool {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	min-width: 0;
+	border-radius: 50%;
+}
+
+.lg-round__tool:hover {
+	background: #ffffff1a;
+}
+
+.lg-round__restart {
+	right: 56px;
+}
+
+.lg-round__close:hover,
+.lg-round__restart:hover {
+	background: #000c;
+}
+
+.lg-round__tool[aria-pressed="true"] {
+	background: var(--accent);
+}
+
+/* ---- Guess map ---- */
+
+.lg-round__map-slot {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	z-index: 6;
+}
+
+/* Grows in layout, never by transform -- transform desyncs click coordinates. */
+.lg-guess-map {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+	opacity: 0.85;
+	transition: opacity var(--dur-fast) var(--ease-standard);
+}
+
+/* is-expanded only. :focus-within kept it open, since guessing leaves focus inside. */
+.lg-guess-map.is-expanded {
+	opacity: 1;
+}
+
+.lg-guess-map__canvas-wrap {
+	position: relative;
+	width: max(250px, 23.15vmin);
+	height: max(200px, 18.52vmin);
+	overflow: hidden;
+	border-radius: var(--radius-2);
+	box-shadow: 0 4px 18px #0007;
+}
+
+/* Hover animates; the result boundary must not, or the round-start fit measures a
+   container that is still moving. */
+.lg-guess-map:not(.is-instant) .lg-guess-map__canvas-wrap {
+	transition:
+		width var(--dur-slow) var(--ease-standard),
+		height var(--dur-slow) var(--ease-standard);
+}
+
+.lg-guess-map.is-expanded .lg-guess-map__canvas-wrap {
+	width: min(var(--lg-map-w, 800px), calc(100vw - 24px));
+	height: min(var(--lg-map-h, 600px), calc(100vh - 120px));
+}
+
+.lg-guess-map__controls {
+	display: flex;
+	justify-content: flex-end;
+	gap: 4px;
+	opacity: 0;
+	transition: opacity var(--dur) var(--ease-standard);
+}
+
+.lg-guess-map.is-expanded .lg-guess-map__controls {
+	opacity: 1;
+}
+
+.lg-guess-map__canvas {
+	position: absolute;
+	inset: 0;
+}
+
+.lg-guess-map__control {
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border: none;
+	border-radius: var(--radius-1);
+	background: #000a;
+	color: var(--text-1);
+	cursor: pointer;
+}
+
+.lg-guess-map__control:disabled {
+	opacity: var(--disabled-opacity);
+	cursor: default;
+}
+
+.lg-guess-map__control.is-active {
+	background: var(--accent);
+}
+
+.lg-guess-map__zoom {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.lg-guess-map__zoom button {
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border: none;
+	border-radius: var(--radius-1);
+	background: #000a;
+	color: var(--text-1);
+	cursor: pointer;
+}
+
+/* Positioned like the map above it, so the map's shadow stays under the button. */
+.lg-guess-map__submit {
+	position: relative;
+	align-self: stretch;
+	padding: 10px;
+	border: none;
+	border-radius: var(--radius-2);
+	background: var(--action);
+	color: var(--on-action);
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: width var(--dur-slow) var(--ease-standard);
+}
+
+.lg-guess-map__submit:disabled {
+	background: var(--surface-3);
+	color: var(--text-2);
+	cursor: default;
+}
+
+/* ---- Result ---- */
+
+.lg-round__result {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	z-index: 4;
+}
+
+.lg-round__result .lg-guess-map {
+	flex: 1;
+	/* min-height:0 stops the map pushing the result bar off-screen. */
+	min-height: 0;
+	align-items: stretch;
+	opacity: 1;
+	gap: 0;
+}
+
+.lg-round__result .lg-guess-map__canvas-wrap {
+	width: 100%;
+	height: 100%;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* In flow above the result bar so toggling pushes the map up. */
+.lg-round__tagbar {
+	flex: 0 0 auto;
+}
+
+/* The tag bar folds to a hairline over the result bar; its tab opens it upward. */
+.lg-round__tagbar .fullscreen-tagbar {
+	min-height: 3px;
+}
+
+.lg-round__tagbar .fullscreen-tagbar__content {
+	padding-inline: max(32px, calc((100% - 1120px) / 2));
+}
+
+.lg-round__tagbar .fullscreen-tagbar__collapse {
+	top: auto;
+	right: auto;
+	bottom: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 64px;
+	height: 16px;
+	border-radius: 8px 8px 0 0;
+	background: rgba(0, 0, 0, 0.7);
+}
+
+.lg-round__tagbar .fullscreen-tagbar__collapse svg {
+	transform: scaleX(1.8);
+}
+
+/* Suggestions open upward over the tab's spot; the tab stays on top and nothing hides under it. */
+.lg-round__tagbar .fullscreen-tagbar__collapse {
+	z-index: 1;
+}
+
+.lg-round__tagbar .fullscreen-tagbar__palette {
+	padding: 8px max(32px, calc((100% - 1120px) / 2)) 22px;
+}
+
+.lg-round__tagbar .fullscreen-tagbar:has(.fullscreen-tagbar__palette) .fullscreen-tagbar__collapse {
+	background: transparent;
+}
+
+.lg-result-bar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: 40px;
+	padding: 12px max(32px, calc((100% - 1120px) / 2));
+	background: var(--surface-1);
+	border-top: 1px solid var(--border-subtle);
+}
+
+.lg-result-bar__place {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+.lg-result-bar__where {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.lg-result-bar__region {
+	font-size: 18px;
+	font-weight: 600;
+}
+
+.lg-result-bar__country {
+	font-size: 13px;
+	color: var(--text-2);
+}
+
+.lg-result-bar__stats {
+	display: flex;
+	align-items: flex-start;
+	margin: 0;
+}
+
+.lg-result-bar__stat {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 120px;
+	padding: 0 24px;
+}
+
+.lg-result-bar__stat + .lg-result-bar__stat {
+	border-left: 1px solid var(--border-subtle);
+}
+
+.lg-result-bar__value {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 1.15;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-1);
+}
+
+.lg-result-bar__stat--score .lg-result-bar__value {
+	font-weight: 700;
+	color: var(--accent);
+}
+
+.lg-result-bar__stat--score .bar {
+	flex: none;
+	margin-top: 4px;
+}
+
+.lg-result-bar__stat:has(.lg-result-bar__value--streak) {
+	min-width: 0;
+}
+
+.lg-result-bar__value--streak {
+	display: flex;
+	align-items: center;
+}
+
+.lg-result-bar__value--streak > span {
+	display: grid;
+	cursor: default;
+}
+
+.lg-result-bar__value--streak .is-hit {
+	color: var(--constructive);
+}
+
+.lg-result-bar__value--streak .is-miss {
+	color: var(--destructive-text);
+}
+
+.lg-result-bar__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+
+.lg-result-bar__actions .button {
+	height: 2.5rem;
+	padding: 0 1.375rem;
+	line-height: calc(2.5rem - 2px);
+	font-size: 15px;
+	font-weight: 600;
+}
+
+/* ---- Summary ---- */
+
+.lg-summary {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	max-width: var(--size-md);
+	margin: 0 auto;
+	padding: 40px 24px 28px;
+	gap: 20px;
+}
+
+.lg-summary__hero {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 32px;
+}
+
+.lg-summary__total {
+	display: flex;
+	flex: 0 1 320px;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.lg-summary__score {
+	font-size: 52px;
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	color: var(--accent);
+}
+
+.lg-summary__total .bar {
+	flex: none;
+	margin-top: 8px;
+}
+
+.lg-summary__meta {
+	display: flex;
+	gap: 32px;
+	min-width: 0;
+	margin: 0;
+}
+
+.lg-summary__meta > div {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.lg-summary__meta dd {
+	max-width: 220px;
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.lg-summary__map {
+	position: relative;
+	flex: 0 0 auto;
+	height: min(42vh, 440px);
+	overflow: hidden;
+	border-radius: var(--radius-3);
+}
+
+.lg-summary__map-canvas {
+	position: absolute;
+	inset: 0;
+}
+
+/* Sits over the rows' tag column, so tagging every round reads as that column's action. */
+.lg-summary__rounds-head {
+	display: flex;
+	justify-content: flex-end;
+	margin: -12px 0 -18px;
+	padding-right: 8px;
+}
+
+.lg-summary__rounds {
+	flex: 1;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.lg-summary__row {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	display: grid;
+	grid-template-columns: 40px minmax(0, 1fr) 88px 56px 176px 16px 34px;
+	align-items: center;
+	gap: 14px;
+	min-height: 52px;
+	padding: 4px 8px 4px 10px;
+	border-radius: var(--radius-2);
+	background: var(--surface-1);
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.lg-summary__row:hover {
+	background: var(--surface-2);
+}
+
+.lg-row-thumb {
+	position: absolute;
+	inset: 0 auto 0 0;
+	z-index: -1;
+	width: 45%;
+	height: 100%;
+	object-fit: cover;
+	pointer-events: none;
+	mask-image: linear-gradient(to right, #000, transparent);
+	animation: lg-row-thumb-in 0.4s ease forwards;
+}
+
+@keyframes lg-row-thumb-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 0.5;
+	}
+}
+
+.lg-summary__row-pin {
+	width: 56px;
+	height: 56px;
+	margin: -8px;
+}
+
+.lg-summary__row-place {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	font-weight: 600;
+}
+
+.lg-summary__row-country {
+	font-weight: 400;
+	color: var(--text-2);
+}
+
+.lg-summary__row-distance,
+.lg-summary__row-time {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.lg-summary__row-time {
+	color: var(--text-2);
+}
+
+.lg-summary__row-score {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.lg-summary__row-points {
+	width: 44px;
+	text-align: right;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--accent-hover);
+}
+
+.lg-summary__row-streak {
+	display: grid;
+	place-items: center;
+}
+
+.lg-summary__row-streak .is-hit {
+	color: var(--constructive);
+}
+
+.lg-summary__row-streak .is-miss {
+	color: var(--destructive-text);
+}
+
+.lg-summary__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+/* ---- Tagging ---- */
+
+.lg-tag-btn {
+	color: var(--text-2);
+}
+
+.lg-tag-btn:hover {
+	color: var(--text-1);
+}
+
+/* ---- Stats / Learnable Meta (v0.13.1 port) ---- */
+.lg-sidebar__map-name { font-weight: 600; color: var(--accent); }
+
+.lg-sidebar__actions { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0; }
+.lg-sidebar__ongoing-row {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	font-size: 0.8rem;
+	padding: 0.45rem 0.35rem;
+	border-bottom: 1px solid var(--border-subtle);
+	min-width: 0;
+}
+.lg-sidebar__ongoing-row:last-child {
+	border-bottom: none;
+}
+.lg-sidebar__ongoing-map {
+	font-weight: 600;
+	flex: 0 1 auto;
+	max-width: 42%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+.lg-sidebar__ongoing-meta {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	flex: 1 1 auto;
+	min-width: 0;
+	flex-wrap: nowrap;
+}
+.lg-sidebar__ongoing-sep {
+	color: var(--text-2);
+	flex-shrink: 0;
+}
+.lg-sidebar__ongoing-mode,
+.lg-sidebar__ongoing-rounds,
+.lg-sidebar__ongoing-time {
+	flex-shrink: 0;
+	color: var(--text-2);
+	white-space: nowrap;
+}
+.lg-sidebar__ongoing-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.15rem;
+	margin-left: auto;
+	flex-shrink: 0;
+}
+.lg-sidebar__ongoing-icon-btn {
+	appearance: none;
+	border: none;
+	background: transparent;
+	color: var(--text-1);
+	padding: 0.2rem;
+	border-radius: 4px;
+	cursor: pointer;
+	display: inline-grid;
+	place-items: center;
+	opacity: 0.85;
+}
+.lg-sidebar__ongoing-icon-btn:hover:not(:disabled) {
+	background: rgba(255, 255, 255, 0.08);
+	opacity: 1;
+}
+.lg-sidebar__ongoing-icon-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.lg-sidebar__ongoing-row.is-current {
+	outline: 1px solid rgba(0, 188, 212, 0.45);
+	border-radius: 6px;
+}
+.lg-sidebar__ongoing-empty {
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--text-2);
+	line-height: 1.4;
+}
+
+/* Plugin sidebar: ensure body scrolls when many collapsible sections are open */
+
+.lg-sidebar__switch {
+	margin: 4px 0 8px;
+}
+
+.lg-sidebar__help {
+	margin: 6px 0 0;
+	color: var(--text-muted, #9a9a92);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+
+.lg-lm-clue {
+	position: absolute;
+	z-index: 9;
+	top: 16px;
+	left: 16px;
+	width: min(320px, calc(100% - 32px));
+	max-height: min(800px, 60%);
+	overflow: auto;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: rgba(20, 20, 18, 0.92);
+	color: #f4f1ea;
+	pointer-events: auto;
+}
+
+.lg-lm-clue__title {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-size: 13px;
+	font-weight: 650;
+	margin: -12px -14px 8px;
+	padding: 12px 14px 8px;
+	cursor: grab;
+	user-select: none;
+	touch-action: none;
+}
+
+.lg-lm-clue__title:active {
+	cursor: grabbing;
+}
+
+.lg-lm-clue__title a {
+	color: inherit;
+	font-weight: 500;
+	font-size: 12px;
+}
+
+.lg-lm-clue__heading {
+	margin: 0 0 6px;
+}
+
+.lg-lm-clue__note,
+
+.lg-lm-clue__footer,
+
+.lg-lm-clue__status {
+	margin: 0 0 8px;
+	font-size: 13px;
+	line-height: 1.45;
+	white-space: pre-wrap;
+}
+
+.lg-lm-clue__images img {
+	display: block;
+	width: 100%;
+	border-radius: 6px;
+}
+
+.lg-lm-clue__nav {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: 6px;
+}
+
+.lg-lm-clue__nav button {
+	background: transparent;
+	color: inherit;
+	border: 0;
+	font-size: 18px;
+	cursor: pointer;
+}
+
+/* Result settlement chrome (ResultOverlay) */
+
+.lg-stats-page {
+	max-width: 900px; margin: 0 auto;
+	display: flex; flex-direction: column; gap: 1.5rem;
+}
+.lg-stats-page__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.lg-stats-page__header h2 { margin: 0; font-size: 1.75rem; }
+.lg-stats-page__sub { color: var(--text-2); font-size: 0.9rem; margin: 0.25rem 0 0; }
+.lg-stats-page__header-actions { display: flex; align-items: center; gap: 0.75rem; }
+.lg-stats-page__filter { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--text-2); }
+.lg-stats-page__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+.lg-stats-page__card {
+	background: var(--surface-1); border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-2); padding: 1rem;
+	display: flex; flex-direction: column; gap: 0.35rem;
+	box-shadow: none;
+}
+.lg-stats-page__card-label { font-size: 0.7rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.05em; }
+.lg-stats-page__card-value { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+.lg-stats-page__section h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+.lg-stats-page__chart-wrap { width: 100%; }
+.lg-stats-page__chart-wrap svg.lg-stats-page__chart { width: 100%; height: 240px; display: block; background: rgba(0, 0, 0, 0.2); border-radius: 8px; border: 1px solid var(--border-subtle); }
+.lg-stats-page__chart-empty { height: 80px; display: grid; place-items: center; color: var(--text-2); border: 1px dashed var(--border-subtle); border-radius: 8px; }
+.lg-stats-page__trend-filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+
+/* ── filter dropdown ── */
+
+.lg-trend-filter { position: relative; }
+
+.lg-trend-filter__btn {
+	display: flex; align-items: center; gap: 4px;
+	font-size: 0.8rem; padding: 0.35rem 0.6rem;
+	background: var(--surface-1); color: var(--text-2);
+	border: 1px solid var(--border-subtle); border-radius: 6px;
+	cursor: pointer; transition: border-color 150ms, color 150ms;
+	white-space: nowrap; user-select: none;
+}
+
+.lg-trend-filter__btn:hover,
+
+.lg-trend-filter__btn--open {
+	border-color: var(--accent); color: var(--text-1);
+}
+
+.lg-trend-filter__display {
+	max-width: 120px; overflow: hidden; text-overflow: ellipsis;
+}
+
+.lg-trend-filter__chevron {
+	flex-shrink: 0; opacity: 0.5; transition: transform 150ms;
+}
+
+.lg-trend-filter__btn--open .lg-trend-filter__chevron {
+	transform: rotate(180deg); opacity: 0.9;
+}
+
+.lg-trend-filter__menu {
+	position: absolute; top: 100%; left: 0; z-index: 20;
+	margin-top: 4px; min-width: 140px; max-height: 188px;
+	overflow-y: auto;
+	background: var(--surface-1); border: 1px solid var(--border-subtle);
+	border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+	padding: 4px;
+}
+
+.lg-trend-filter__opt {
+	display: block; width: 100%; text-align: left;
+	font-size: 0.82rem; padding: 0.38rem 0.65rem;
+	background: transparent; color: var(--text-1);
+	border: none; border-radius: 4px; cursor: pointer;
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.lg-trend-filter__opt:hover { background: var(--accent); color: #fff; }
+
+.lg-trend-filter__opt--active { background: rgba(var(--gg-accent-rgb, 0,0,0), 0.18); color: var(--accent); font-weight: 600; }
+.lg-stats-page__list { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-2); max-height: 320px; overflow: auto; }
+.lg-stats-page__row { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--border-subtle); font-size: 0.9rem; }
+.lg-stats-page__row:last-child { border-bottom: none; }
+.lg-stats-page__row-actions { display: flex; align-items: center; gap: 0.35rem; margin-left: auto; }
+.lg-stats-page__flag { width: 1.8rem; text-align: center; }
+.lg-stats-page__flag img { display: block; margin: 0 auto; }
+.lg-stats-page__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-stats-page__provider { text-transform: capitalize; font-weight: 600; }
+.lg-stats-page__acc { font-weight: 700; min-width: 2.5rem; text-align: right; }
+
+.lg-acc--green { color: #22c55e; }
+
+.lg-acc--yellow { color: #ffee58; }
+
+.lg-acc--orange { color: #f59e0b; }
+
+.lg-acc--red { color: var(--danger, #e94560); }
+.lg-stats-page__meta { color: var(--text-2); font-size: 0.8rem; }
+.lg-stats-page__delete { appearance: none; border: none; background: transparent; color: var(--text-2); cursor: pointer; font-size: 1.1rem; line-height: 1; }
+.lg-stats-page__delete:hover { color: var(--danger, #e94560); }
+.lg-stats-page__replay {
+	appearance: none; border: 1px solid var(--border-subtle); border-radius: var(--radius-2);
+	background: var(--surface-1); color: var(--accent); cursor: pointer;
+	font-size: 0.75rem; padding: 0.15rem 0.5rem; line-height: 1;
+}
+.lg-stats-page__replay:hover { background: var(--accent); color: #000; }
+.lg-stats-page__footer { display: flex; justify-content: flex-end; }
+
+/* ====================== REPLAY MAP ====================== */

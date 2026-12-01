@@ -1,586 +1,557 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import clsx from "clsx";
+import { Editor, pluginSetting, Seen, StreetView } from "./runtime";
+import { Compass, CompassTape } from "./ui";
+import { usePano } from "./panoHost";
+import type { Selector } from "@/bindings.gen";
 import { Button } from "@/components/primitives/Button";
-import { Icon } from "@/components/primitives/Icon";
-import { mdiClose, mdiHome, mdiFlagCheckered, mdiCar, mdiCarOff, mdiFlagPlusOutline, mdiCog, mdiUndo } from "@mdi/js";
-import { Tooltip } from "@/components/primitives/Tooltip";
-import { Dialog, DialogContent } from "@/components/primitives/Dialog";
-import { useT } from "@/lib/i18n";
+import { Flag } from "@/components/primitives/Flag";
+import {
+	mdiCheck,
+	mdiClose,
+	mdiRestart,
+	mdiHome,
+	mdiArrowULeftTop,
+	mdiNavigation,
+	mdiBookmarkOutline,
+	mdiBookmark,
+	mdiCar,
+	mdiCarOff,
+} from "@mdi/js";
 import { getSettings, setSetting, useSettings } from "@/store/settings";
-import { getPanorama } from "@/lib/sv/panoSingleton";
-import { google } from "@/lib/sv/opensv";
-import { PANO_ZOOM } from "@/lib/sv/constants";
-import { pointNorthFrame, tweenPov } from "@/lib/sv/tweenPov";
-import { sendHideCar, CompassControl, CompassTape } from "@/components/editor/location/PanoControls";
-import { emit } from "@/lib/events";
+import { sendHideCar } from "@/components/editor/location/PanoControls";
+import { t } from "@/lib/i18n";
+import { toast } from "@/lib/util/toast";
+import { countryName, formatDistance } from "@/lib/util/format";
+import { Bar } from "@/components/primitives/Bar";
+import { Icon } from "@/components/primitives/Icon";
+import { Tooltip } from "@/components/primitives/Tooltip";
+import { MAX_SCORE } from "./runtime";
 import type { LatLng } from "@/types";
 import {
-	currentRoundLocation,
+	currentRound,
+	guessPreview,
 	isLastRound,
-	totalRoundsLabel,
-	type ActiveGame,
+	locate,
+	scoreGuess,
+	streakBeforeLast,
+	streakHit,
+	type Game,
+	type Place,
 	type RoundResult,
-	resolveCountryName,
-} from "./GameState";
-import { scoreForGuess } from "./ScoreUtils";
-import { checkStreakHit, reverseGeocodePlace } from "./streakValidator";
-import { GamePanoView, type GamePanoHandle } from "./GamePanoView";
-import { GameTimer } from "./GameTimer";
-import { GuessMap } from "./GuessMap";
-import { ResultOverlay } from "./ResultOverlay";
+	type StreakMode,
+} from "./game";
+import { GuessMap, type ResultPin } from "./GuessMap";
+import { PanoView, type PanoHandle } from "./PanoView";
+import { RoundTagBar } from "./RoundTagBar";
 import { LearnableMetaCluePanel } from "./LearnableMetaClue";
+import { IconButton } from "@/components/primitives/IconButton";
+
+function Timer({
+	mode,
+	limit,
+	startedAt,
+	running,
+	onExpire,
+}: {
+	mode: "countdown" | "countup";
+	limit: number;
+	startedAt: number;
+	running: boolean;
+	onExpire: () => void;
+}) {
+	const [display, setDisplay] = useState(mode === "countdown" ? limit : 0);
+	const onExpireRef = useRef(onExpire);
+	onExpireRef.current = onExpire;
+
+	useEffect(() => {
+		if (!running) return;
+		const tick = () => {
+			const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+			if (mode === "countdown") {
+				const remaining = Math.max(0, limit - elapsed);
+				setDisplay(remaining);
+				if (remaining === 0) onExpireRef.current();
+			} else {
+				setDisplay(elapsed);
+			}
+		};
+		tick();
+		const id = setInterval(tick, 250);
+		return () => clearInterval(id);
+	}, [mode, limit, startedAt, running]);
+
+	const mins = Math.floor(display / 60);
+	const secs = display % 60;
+	const low = mode === "countdown" && display <= 10;
+	return (
+		<span className={low ? "lg-timer lg-timer--low" : "lg-timer"}>
+			{mins}:{String(secs).padStart(2, "0")}
+		</span>
+	);
+}
+
+const GUESS_PANO_RADIUS = 1000;
+
+function streakMessage(
+	result: RoundResult,
+	results: RoundResult[],
+	streakMode: StreakMode,
+): string | null {
+	if (result.streakHit === null) return null;
+	const place = (g: Place | null) =>
+		streakMode === "state"
+			? g?.admin?.trim() || g?.country_code || t("somewhere unknown")
+			: (g?.country_code && countryName(g.country_code)) || t("somewhere unknown");
+	if (result.streakHit) return t("You guessed {place} correctly", { place: place(result.truth) });
+	const previous = streakBeforeLast(results);
+	if (previous > 0) {
+		return t("You guessed {guess}, it was {truth}. Your streak of {n} ended.", {
+			guess: place(result.guessed),
+			truth: place(result.truth),
+			n: previous,
+		});
+	}
+	return t("You guessed {guess}, it was {truth}.", {
+		guess: place(result.guessed),
+		truth: place(result.truth),
+	});
+}
+
+const showTagsSetting = pluginSetting("localguessr", "showTags", true);
 
 export function RoundPlayer({
-	active,
+	game,
+	showResult,
+	selector,
 	onResult,
 	onNext,
 	onFinish,
-	onAbort,
+	onExit,
+	onRestart,
+	inspecting,
 }: {
-	active: ActiveGame;
+	game: Game;
+	showResult: boolean;
+	selector: Selector;
 	onResult: (result: RoundResult) => void;
 	onNext: () => void;
 	onFinish: () => void;
-	onAbort: (patch?: Partial<ActiveGame>) => void;
+	onExit: () => void;
+	onRestart: () => void;
+	inspecting: boolean;
 }) {
-	const { t, locale } = useT();
-	const round = currentRoundLocation(active);
-	const panoRef = useRef<GamePanoHandle | null>(null);
-	const [panorama, setPanorama] = useState<google.maps.StreetViewPanorama | null>(null);
+	const round = currentRound(game);
+	const panoRef = useRef<PanoHandle>(null);
+	const [guess, setGuess] = useState<LatLng | null>(null);
 	const [submitting, setSubmitting] = useState(false);
-	const [localGuess, setLocalGuess] = useState<LatLng | null>(null);
-	const [hideCar, setHideCar] = useState(!getSettings().showCar);
-	const [hideCarSupported, setHideCarSupported] = useState(true);
 	const [hasCheckpoint, setHasCheckpoint] = useState(false);
-	const [canUndo, setCanUndo] = useState(false);
-	const [confirmEndOpen, setConfirmEndOpen] = useState(false);
-	const [mapSize, setMapSize] = useState(2);
-	const [sticky, setSticky] = useState(false);
-	const showResult = active.phase === "result";
-	const lastResult = active.rounds[active.rounds.length - 1] ?? null;
-	const streakMode = active.config.streakMode;
-	const streakOn = streakMode !== "off";
-	const hudStreak = streakMode === "state" ? active.stateStreak : active.streak;
-	const isInfinite = active.config.roundMode === "infinite";
-
-	const cancelTweenRef = useRef<(() => void) | null>(null);
-	// Reset local round UI (guess, undo, checkpoint) on session/round/phase change.
-	const sectionChange = `${active.sessionId}:${active.currentRoundIndex}:${showResult ? "r" : "p"}`;
-
-	const applyHideCar = useCallback((hide: boolean) => {
-		// Google + Baidu/Tencent inject share the Google material pipeline.
-		// PSV (Apple/Yandex) must not receive NO_CAR — it corrupts their WebGL shaders.
-		// Baidu rotation (020/050 rigs) is auto-detected inside sendHideCar itself.
-		if (panoRef.current?.supportsHideCar() ?? true) {
-			sendHideCar(hide);
-		} else {
-			sendHideCar(false);
-		}
-	}, []);
-
-	const toggleHideCar = useCallback(() => {
-		const next = !hideCar;
-		setHideCar(next);
-		setSetting("showCar", !next);
-		applyHideCar(next);
-	}, [hideCar, applyHideCar]);
+	const [opening, setOpening] = useState(false);
+	const [panoShown, setPanoShown] = useState(false);
+	const settings = useSettings();
+	const [hideCar, setHideCar] = useState(!getSettings().showCar);
+	const [bare, setBare] = useState(false);
+	// Persisted: the tag bar is a working preference, not per-round state.
+	const [showTags] = showTagsSetting.use();
+	const lastResult = game.results.at(-1) ?? null;
+	const last = isLastRound(game);
+	const pano = usePano();
+	const recordedRound = useRef<number | null>(null);
 
 	useEffect(() => {
-		if (!panorama) return;
-		const refreshSupport = () => {
-			setHideCarSupported(panoRef.current?.supportsHideCar() ?? true);
-		};
-		refreshSupport();
-		applyHideCar(hideCar);
-		const statusListener = panorama.addListener("status_changed", () => {
-			// Baidu inject may report OK with empty getLinks() — still re-apply hide-car.
-			if (panorama.getStatus() !== "OK") return;
-			refreshSupport();
-			applyHideCar(hideCar);
-		});
-		const panoListener = panorama.addListener("pano_changed", () => {
-			refreshSupport();
-			applyHideCar(hideCar);
-		});
-		return () => {
-			google?.maps?.event?.removeListener(statusListener);
-			google?.maps?.event?.removeListener(panoListener);
-		};
-	}, [panorama, hideCar, applyHideCar, round?.id]);
+		if (!round || !panoShown || showResult || recordedRound.current === game.index) return;
+		const panoId = pano.panoId();
+		if (!panoId) return;
+		recordedRound.current = game.index;
+		void Seen.record(
+			{
+				locationId: round.id,
+				panoId,
+				lat: round.lat,
+				lng: round.lng,
+				heading: round.heading,
+				pitch: round.pitch,
+				zoom: round.zoom,
+			},
+			pano,
+		);
+	}, [round, panoShown, showResult, game.index, pano]);
 
 	useEffect(() => {
-		return () => {
-			sendHideCar(false);
-		};
-	}, []);
-
-	useEffect(() => {
-		setLocalGuess(null);
+		setGuess(null);
 		setSubmitting(false);
-		setSticky(false);
 		setHasCheckpoint(false);
-		setCanUndo(false);
-		setConfirmEndOpen(false);
-	}, [sectionChange]);
+		setPanoShown(false);
+	}, [game.index]);
 
-	const abortWithGuess = useCallback(() => {
-		onAbort({ guess: localGuess ?? active.guess });
-	}, [onAbort, localGuess, active.guess]);
+	useEffect(() => {
+		sendHideCar(hideCar);
+		return () => sendHideCar(false);
+	}, [hideCar]);
 
-	const requestClose = useCallback(() => {
-		if (isInfinite) {
-			setConfirmEndOpen(true);
-			return;
-		}
-		abortWithGuess();
-	}, [isInfinite, abortWithGuess]);
-
-	const confirmEndGame = useCallback(() => {
-		setConfirmEndOpen(false);
-		onFinish();
-	}, [onFinish]);
-
-	const confirmExitGame = useCallback(() => {
-		setConfirmEndOpen(false);
-		abortWithGuess();
-	}, [abortWithGuess]);
-
-	const submitGuess = useCallback(
-		async (guess: LatLng | null) => {
+	const submit = useCallback(
+		async (at: LatLng | null) => {
 			if (!round || submitting || showResult) return;
 			setSubmitting(true);
-			try {
-				const { distanceMeters, score } = scoreForGuess(
-					guess,
-					{ lat: round.lat, lng: round.lng },
-					active.maxErrorDistance,
-				);
+			const { distanceMeters, score } = scoreGuess(
+				at,
+				{ lat: round.lat, lng: round.lng },
+				game.maxError,
+			);
+			const backend = game.config.geocodeBackend;
+			const [truth, guessed] = await Promise.all([
+				locate(round, backend),
+				at ? locate(at, backend) : null,
+			]);
 
-				const [truthPlace, guessPlace] = await Promise.all([
-					reverseGeocodePlace(round.lat, round.lng, active.config.geocodeBackend, locale),
-					guess
-						? reverseGeocodePlace(guess.lat, guess.lng, active.config.geocodeBackend, locale)
-						: Promise.resolve(null),
-				]);
-
-				const streakResult = checkStreakHit(streakMode, truthPlace, guessPlace);
-				const countryName = resolveCountryName(
-					truthPlace?.countryCode ?? null,
-					truthPlace?.countryName ?? null,
-					locale,
-				);
-				const guessCountryName = guessPlace
-					? resolveCountryName(guessPlace.countryCode, guessPlace.countryName, locale)
-					: null;
-
-				const result: RoundResult = {
-					location: round,
-					guess,
-					distanceMeters,
-					score,
-					countryCode: truthPlace?.countryCode ?? null,
-					countryName,
-					admin: truthPlace?.admin ?? null,
-					guessCountryCode: guessPlace?.countryCode ?? null,
-					guessCountryName,
-					guessAdmin: guessPlace?.admin ?? null,
-					streakHit: streakMode === "country" ? streakResult.country : null,
-					stateStreakHit: streakMode === "state" ? streakResult.state : null,
-					elapsedMs: Date.now() - active.roundStartedAt,
-				};
-				onResult(result);
-			} finally {
-				setSubmitting(false);
-			}
+			onResult({
+				location: round,
+				guess: at,
+				distanceMeters,
+				score,
+				truth,
+				guessed,
+				streakHit: streakHit(game.config.streakMode, truth, guessed),
+				elapsedMs: Date.now() - game.roundStartedAt,
+			});
+			setSubmitting(false);
 		},
-		[round, submitting, showResult, active, onResult, streakMode],
+		[round, submitting, showResult, game, onResult],
 	);
 
-	// ── LocalGuessr fixed hotkeys (not configurable in app settings) ──
-	const LG = {
-		checkpoint: "c",
-		returnCheckpoint: "b",
-		undoMove: "z",
-		closeGame: "Escape",
-		openSettings: "Tab",
-		hideCar: "h",
-		pointNorth: "n",
-		returnToSpawn: "r",
-	} as const;
+	const openPin = useCallback(
+		async (pin: ResultPin) => {
+			if (opening || !round) return;
+			if (pin === "truth") {
+				await Editor.open(round.id, false);
+				return;
+			}
+			const at = lastResult?.guess;
+			if (!at) return;
+			setOpening(true);
+			try {
+				const [pano] = await StreetView.panosAt([at], { radius: GUESS_PANO_RADIUS });
+				if (pano?.id) Editor.preview(guessPreview(pano));
+				else toast(t("No Street View near your guess"));
+			} finally {
+				setOpening(false);
+			}
+		},
+		[opening, round, lastResult],
+	);
 
-	const hotkeyLabel = useCallback((label: string, key: string) => (key ? `${label} (${key})` : label), []);
+	const advance = useCallback(() => {
+		if (last) onFinish();
+		else onNext();
+	}, [last, onNext, onFinish]);
 
-	const movementMode = active.config.movementMode;
-	const canMove = movementMode === "moving";
-
-	// Single keydown handler for all LocalGuessr hotkeys — blocks propagation
-	// to app-level listeners (useCommandHotkeys, etc.) via stopImmediatePropagation.
+	// One capture-phase handler for the game's own keys. Editor-level handlers are kept
+	// out by `pluginOverlayOwnsInput` (they yield while `data-plugin-overlay` is mounted);
+	// the stopImmediatePropagation below only settles ordering among later listeners.
 	useEffect(() => {
-		const isInput = (el: EventTarget | null) => {
-			if (!(el instanceof HTMLElement)) return false;
-			const tag = el.tagName;
-			return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-		};
-
 		const handler = (e: KeyboardEvent) => {
-			if (e.repeat) return;
-			if (isInput(e.target)) return;
+			if (inspecting) return;
+			const el = e.target as HTMLElement | null;
+			if (e.repeat || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+			if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-			const key = e.key;
-			const ctrl = e.ctrlKey || e.metaKey;
-			const shift = e.shiftKey;
-			const alt = e.altKey;
-
-			// Only match bare keys (no modifiers except Shift for Tab).
-			if (ctrl || alt) return;
-
-			if (key === LG.checkpoint && !shift) {
+			const act = (fn: () => void) => {
 				e.preventDefault();
 				e.stopImmediatePropagation();
-				if (!canMove) return;
-				panoRef.current?.setCheckpoint();
-				setHasCheckpoint(true);
-				return;
+				fn();
+			};
+			// Space only submits with a pin down; a guessless round is never scoreable.
+			if (e.code === "Space") {
+				if (!showResult && !guess) return;
+				return act(() => (showResult ? advance() : void submit(guess)));
 			}
-			if (key === LG.returnCheckpoint && !shift) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				if (!canMove) return;
-				panoRef.current?.returnToCheckpoint();
-				return;
+			if (e.key === "Escape") return act(onExit);
+			if (e.key === "R" && e.shiftKey) return act(onRestart);
+			// Pano keys are inert during the result -- the pano is showing the
+			// warmed next round by then, not this one.
+			if (showResult) return;
+			if (e.key === "v") return act(() => setBare((v) => !v));
+			if (e.key === "r") return act(() => panoRef.current?.returnToSpawn());
+			if (e.key === "z" && game.config.movementMode === "moving") {
+				return act(() => panoRef.current?.previousPano());
 			}
-			if (key === LG.undoMove && !shift) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				if (!canMove || !panoRef.current?.canUndoMove()) return;
-				panoRef.current.undoMove();
-				return;
+			if (e.key === "n" && game.config.movementMode !== "nmpz") {
+				return act(() => panoRef.current?.pointNorth());
 			}
-			if (key === LG.closeGame) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				if (confirmEndOpen) {
-					setConfirmEndOpen(false);
-					return;
-				}
-				requestClose();
-				return;
+			if (e.key === "c" && game.config.movementMode === "moving") {
+				return act(() => {
+					if (panoRef.current?.setCheckpoint()) setHasCheckpoint(true);
+				});
 			}
-			if (key === LG.openSettings) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				emit("settings:open");
-				return;
+			if (e.key === "b" && game.config.movementMode === "moving") {
+				return act(() => {
+					if (panoRef.current?.returnToCheckpoint()) setHasCheckpoint(false);
+				});
 			}
-			if (key === LG.hideCar && !shift) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				toggleHideCar();
-				return;
-			}
-			if (key === LG.pointNorth && !shift) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				if (active.config.movementMode === "nmpz") return;
-				const pano = panoRef.current?.getPanorama() ?? getPanorama();
-				if (!pano) return;
-				cancelTweenRef.current?.();
-				const pov = pano.getPov();
-				const next = pointNorthFrame(pov.heading, pov.pitch);
-				if (next.lookDown) pano.setZoom(PANO_ZOOM.min);
-				cancelTweenRef.current = tweenPov(pano, next);
-				return;
-			}
-			if (key === LG.returnToSpawn && !shift) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				panoRef.current?.returnToSpawn();
-				return;
+			if (e.key === "h") {
+				return act(() => {
+					setHideCar((v) => {
+						setSetting("showCar", v);
+						return !v;
+					});
+				});
 			}
 		};
-
 		document.addEventListener("keydown", handler, true);
 		return () => document.removeEventListener("keydown", handler, true);
-	}, [canMove, active, localGuess, toggleHideCar, requestClose, confirmEndOpen, t]);
-
-	// Space bar for guess/next (separate from the main handler because it needs
-	// different behavior in result phase).
-	useEffect(() => {
-		let isRepeated = false;
-		function handleKeyDown(e: KeyboardEvent) {
-			if (isRepeated) {
-				isRepeated = false;
-				return;
-			}
-			if (e.repeat) return;
-			const target = e.target as HTMLElement;
-			if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return;
-
-			if (e.code === "Space") {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				if (showResult) {
-					if (isLastRound(active) && active.config.roundMode === "classic") {
-						onFinish();
-					} else {
-						onNext();
-					}
-				} else {
-					void submitGuess(localGuess);
-				}
-				return;
-			}
-		}
-		function onKeyDown(e: KeyboardEvent) {
-			handleKeyDown(e);
-		}
-		function onKeyUp() {
-			isRepeated = false;
-		}
-		document.addEventListener("keydown", onKeyDown, true);
-		document.addEventListener("keyup", onKeyUp);
-		return () => {
-			document.removeEventListener("keydown", onKeyDown, true);
-			document.removeEventListener("keyup", onKeyUp);
-		};
-	}, [showResult, active, localGuess, submitGuess, onNext, onFinish]);
-
-	const { showCompass, showCompassTape } = useSettings();
+	}, [inspecting, showResult, guess, submit, advance, onExit, onRestart, game.config.movementMode]);
 
 	if (!round) return null;
 
-	const truth = showResult ? round : null;
-	const displayGuess = showResult ? (lastResult?.guess ?? localGuess) : localGuess;
-	const cumScore = active.rounds.reduce((s, r) => s + r.score, 0);
+	const total = game.config.roundMode === "infinite" ? "∞" : game.locations.length;
+	const cumulative = game.results.reduce((sum, r) => sum + r.score, 0);
+	const streak = lastResult && streakMessage(lastResult, game.results, game.config.streakMode);
 
 	return (
-		<div className={`gg-round${showResult ? " gg-round--result" : ""}`}>
-			{/* Keep Street View mounted across play↔result to avoid reparenting the
-			    shared WebGL canvas (context loss → app-wide white screen). */}
-			<div className={`gg-pano-wrap${showResult ? " gg-pano-wrap--hidden" : ""}`} aria-hidden={showResult}>
-				<GamePanoView
-					ref={panoRef}
-					round={round}
-					movementMode={movementMode}
-					onPanorama={setPanorama}
-					onCanUndoChange={setCanUndo}
-				/>
-				{panorama && showCompassTape && !showResult && (
-					<div className="gg-pano-compass">
-						<CompassTape panorama={panorama} />
-					</div>
+		<div className={clsx("lg-round", showResult && "lg-round--result", bare && "lg-round--bare")}>
+			{/* Kept mounted through the result phase: remounting drops the WebGL context. */}
+			<div className="lg-round__pano" aria-hidden={showResult}>
+				{!inspecting && (
+					<PanoView
+						ref={panoRef}
+						round={round}
+						movementMode={game.config.movementMode}
+						preload={showResult ? (game.locations[game.index + 1] ?? null) : null}
+						onShown={setPanoShown}
+					/>
 				)}
 			</div>
 
-			<header className="gg-round__top">
-				<div className="gg-status">
-					<div className="gg-status__inner">
-						<div className="gg-status__item">
-							<div className="gg-status__label">{t("MAP")}</div>
-							<div className="gg-status__value">{active.mapName}</div>
-						</div>
-						<div className="gg-status__item">
-							<div className="gg-status__label">{t("ROUND")}</div>
-							<div className="gg-status__value">
-								{active.currentRoundIndex + 1}
-								<span className="gg-status__slash">/</span>
-								{totalRoundsLabel(active)}
-							</div>
-						</div>
-						<div className="gg-status__item">
-							<div className="gg-status__label">{t("SCORE")}</div>
-							<div className="gg-status__value">{cumScore.toLocaleString()}</div>
-						</div>
-						{streakOn && (
-							<div className="gg-status__item">
-								<div className="gg-status__label">{t("Streak")}</div>
-								<div className="gg-status__value">{hudStreak}</div>
-							</div>
-						)}
-						{active.config.timerMode !== "off" && !showResult && (
-							<div className="gg-status__item gg-status__item--timer">
-								<div className="gg-status__label">{t("Time")}</div>
-								<div className="gg-status__value">
-									<GameTimer
-										embedded
-										mode={active.config.timerMode}
-										timeLimit={active.config.timeLimit}
-										startedAt={active.roundStartedAt}
-										running={!showResult && !submitting}
-										onExpire={() => void submitGuess(localGuess)}
-									/>
-								</div>
-							</div>
-						)}
-					</div>
-				</div>
-			</header>
-
-			<button
-				type="button"
-				className="gg-round__close"
-				onClick={requestClose}
-				aria-label={t("Close")}
-			>
-				<Icon path={mdiClose} />
-			</button>
-
-			<Dialog open={confirmEndOpen} onOpenChange={setConfirmEndOpen}>
-				<DialogContent title={t("Stop this infinite game?")} className="gg-end-dialog">
-					<p className="gg-end-dialog__body">{t("End the game to save a finished summary, or exit to keep it in Ongoing and resume later.")}</p>
-					<div className="gg-end-dialog__actions">
-						<Button variant="primary" onClick={confirmEndGame}>
-							{t("End game")}
-						</Button>
-						<Button onClick={confirmExitGame}>{t("Exit")}</Button>
-						<Button onClick={() => setConfirmEndOpen(false)}>{t("Cancel")}</Button>
-					</div>
-				</DialogContent>
-			</Dialog>
-
-			{!showResult && (
-				<div className="gg-controls">
-					{panorama && showCompass && (
-						<div className="gg-controls__compass gg-compass-control-host">
-							<CompassControl
-								panorama={panorama}
-								disablePointNorth={movementMode === "nmpz"}
-								disableLinks={movementMode === "nmpz"}
-							/>
+			{!showResult && panoShown && (
+				<>
+					{settings.showCompass && (
+						<div className="lg-round__compass">
+							<Compass />
 						</div>
 					)}
-					<div className="gg-controls__col">
-						{canMove && (
-							<>
-								<Tooltip content={hotkeyLabel(t("Set checkpoint"), LG.checkpoint)} side="right">
-									<button
-										type="button"
-										className="gg-controls__btn"
-										onClick={() => {
-											panoRef.current?.setCheckpoint();
-											setHasCheckpoint(true);
-										}}
-										aria-label={t("Set checkpoint")}
-									>
-										<Icon path={mdiFlagPlusOutline} />
-									</button>
-								</Tooltip>
-								{hasCheckpoint && (
-									<Tooltip content={hotkeyLabel(t("Return to checkpoint"), LG.returnCheckpoint)} side="right">
-										<button
-											type="button"
-											className="gg-controls__btn"
-											onClick={() => panoRef.current?.returnToCheckpoint()}
-											aria-label={t("Return to checkpoint")}
-										>
-											<Icon path={mdiFlagCheckered} />
-										</button>
-									</Tooltip>
-								)}
-								<Tooltip content={hotkeyLabel(t("Undo move"), LG.undoMove)} side="right">
-									<button
-										type="button"
-										className="gg-controls__btn"
-										onClick={() => panoRef.current?.undoMove()}
-										disabled={!canUndo}
-										aria-label={t("Undo move")}
-									>
-										<Icon path={mdiUndo} />
-									</button>
-								</Tooltip>
-							</>
-						)}
-						{canMove && (
-							<Tooltip content={hotkeyLabel(t("Return to spawn"), LG.returnToSpawn)} side="right">
-								<button type="button" className="gg-controls__btn" onClick={() => panoRef.current?.returnToSpawn()} aria-label={t("Return to spawn")}>
-									<Icon path={mdiHome} />
-								</button>
-							</Tooltip>
-						)}
-						{panorama && hideCarSupported && (
-							<Tooltip
-								content={hotkeyLabel(
-									hideCar
-										? t("Show car")
-										: t("Hide car"),
-									LG.hideCar,
-								)}
-								side="right"
-							>
-								<button
-									type="button"
-									className={`gg-controls__btn${hideCar ? " gg-controls__btn--active" : ""}`}
-									onClick={toggleHideCar}
-									aria-label={
-										hideCar
-										? t("Show car")
-										: t("Hide car")
-									}
-								>
-									<Icon path={hideCar ? mdiCarOff : mdiCar} />
-								</button>
-							</Tooltip>
-						)}
-						<Tooltip content={hotkeyLabel(t("Open settings"), LG.openSettings)} side="right">
-							<button
-								type="button"
-								className="gg-controls__btn"
-								onClick={() => emit("settings:open")}
-								aria-label={t("Open settings")}
-							>
-								<Icon path={mdiCog} />
-							</button>
-						</Tooltip>
+					{settings.showCompassTape && (
+						<div className="lg-round__compass-tape">
+							<CompassTape />
+						</div>
+					)}
+				</>
+			)}
+
+			<header className="lg-hud">
+				<div className="lg-hud__item">
+					<span className="eyebrow">{t("Map")}</span>
+					<span className="lg-hud__value truncate">{game.mapName}</span>
+				</div>
+				<div className="lg-hud__item">
+					<span className="eyebrow">{t("Round")}</span>
+					<span className="lg-hud__value truncate">
+						{game.index + 1}
+						<span className="lg-hud__of">/{total}</span>
+					</span>
+				</div>
+				<div className="lg-hud__item lg-hud__item--score">
+					<span className="eyebrow">{t("Score")}</span>
+					<span className="lg-hud__value truncate">{cumulative.toLocaleString()}</span>
+				</div>
+				{game.config.streakMode !== "off" && (
+					<div className="lg-hud__item">
+						<span className="eyebrow">{t("Streak")}</span>
+						<span className="lg-hud__value truncate">{game.streak}</span>
 					</div>
+				)}
+				{game.config.timerMode !== "off" && !showResult && (
+					<div className="lg-hud__item">
+						<span className="eyebrow">{t("Time")}</span>
+						<span className="lg-hud__value truncate">
+							<Timer
+								mode={game.config.timerMode}
+								limit={game.config.timeLimit}
+								startedAt={game.roundStartedAt}
+								running={!showResult && !submitting}
+								onExpire={() => void submit(guess)}
+							/>
+						</span>
+					</div>
+				)}
+			</header>
+
+			<IconButton
+				className="lg-round__restart"
+				icon={mdiRestart}
+				label={t("New game")}
+				tooltip={t("New game (Shift+R)")}
+				tooltipSide="bottom"
+				overlay
+				onClick={onRestart}
+			/>
+			<IconButton
+				className="lg-round__close"
+				icon={mdiClose}
+				label={t("Close")}
+				tooltip={false}
+				overlay
+				onClick={onExit}
+			/>
+
+			{!showResult && (
+				<div className="lg-round__tools">
+					<IconButton
+						className="lg-round__tool"
+						icon={mdiHome}
+						size={20}
+						label={t("Return to start")}
+						tooltip={t("Return to start (R)")}
+						tooltipSide="right"
+						overlay
+						onClick={() => panoRef.current?.returnToSpawn()}
+					/>
+					{game.config.movementMode === "moving" && (
+						<IconButton
+							className="lg-round__tool"
+							icon={mdiArrowULeftTop}
+							size={20}
+							label={t("Previous panorama")}
+							tooltip={t("Previous panorama (Z)")}
+							tooltipSide="right"
+							overlay
+							onClick={() => panoRef.current?.previousPano()}
+						/>
+					)}
+					{game.config.movementMode !== "nmpz" && (
+						<IconButton
+							className="lg-round__tool"
+							icon={mdiNavigation}
+							size={20}
+							label={t("Point north")}
+							tooltip={t("Point north (N)")}
+							tooltipSide="right"
+							overlay
+							onClick={() => panoRef.current?.pointNorth()}
+						/>
+					)}
+					{game.config.movementMode === "moving" && (
+						<IconButton
+							className="lg-round__tool"
+							icon={hasCheckpoint ? mdiBookmark : mdiBookmarkOutline}
+							size={20}
+							label={hasCheckpoint ? t("Return to checkpoint") : t("Set checkpoint")}
+							tooltip={hasCheckpoint ? t("Return to checkpoint (B)") : t("Set checkpoint (C)")}
+							tooltipSide="right"
+							overlay
+							active={hasCheckpoint}
+							onClick={() => {
+								if (hasCheckpoint) {
+									if (panoRef.current?.returnToCheckpoint()) setHasCheckpoint(false);
+								} else {
+									if (panoRef.current?.setCheckpoint()) setHasCheckpoint(true);
+								}
+							}}
+						/>
+					)}
+					<IconButton
+						className="lg-round__tool"
+						icon={hideCar ? mdiCarOff : mdiCar}
+						size={20}
+						label={hideCar ? t("Show car") : t("Hide car")}
+						tooltip={hideCar ? t("Show car (H)") : t("Hide car (H)")}
+						tooltipSide="right"
+						overlay
+						active={hideCar}
+						onClick={() => {
+							setSetting("showCar", hideCar);
+							setHideCar((v) => !v);
+						}}
+					/>
 				</div>
 			)}
 
-			{/* Single persistent GuessMap — play↔result only toggles props/CSS.
-			    Remounting created a new MapHost+DeckGL every phase and exhausted
-			    the browser WebGL context budget. */}
-			<div
-				className={showResult ? "gg-round-result" : "gg-guess-map-slot"}
-				data-qa={showResult ? "result-layout" : undefined}
-			>
-				<div className={showResult ? "gg-round-result__map" : undefined} data-qa={showResult ? "result-view-top" : undefined}>
-					<GuessMap
-						variant={showResult ? "result" : "play"}
-						guess={displayGuess}
-						truth={truth}
-						showResult={showResult}
-						/* Keep pan/zoom during result; guess placement is gated by showResult. */
-						locked={false}
-						mapSize={showResult ? 2 : mapSize}
-						sticky={showResult ? false : sticky}
-						roundKey={`${active.sessionId}:${active.currentRoundIndex}`}
-						onSizeChange={setMapSize}
-						onToggleSticky={() => setSticky((v) => !v)}
-						onGuess={(p) => {
-							if (!showResult) setLocalGuess(p);
-						}}
-						onSubmit={() => void submitGuess(localGuess)}
-						submitting={submitting}
-						hasGuess={!!localGuess}
-					/>
-				</div>
+			<div className={showResult ? "lg-round__result" : "lg-round__map-slot"}>
+				<GuessMap
+					guess={showResult ? (lastResult?.guess ?? null) : guess}
+					truth={showResult ? { lat: round.lat, lng: round.lng } : null}
+					showResult={showResult}
+					roundKey={`${game.startedAt}:${game.index}`}
+					selector={selector}
+					onGuess={setGuess}
+					onSubmit={() => void submit(guess)}
+					onOpenPin={(pin) => void openPin(pin)}
+					submitting={submitting}
+				/>
+
+				{showResult && lastResult && (
+					<div className="lg-round__tagbar">
+						{showTags && <RoundTagBar locationId={lastResult.location.id} />}
+					</div>
+				)}
+
 				{showResult &&
-					active.config.learnableMeta &&
-					active.config.learnableMapId.trim() && (
+					lastResult &&
+					game.config.learnableMeta &&
+					game.config.learnableMapId && (
 						<LearnableMetaCluePanel
-							mapId={active.config.learnableMapId.trim()}
-							panoId={lastResult?.location.panoId ?? round?.panoId ?? null}
+							mapId={game.config.learnableMapId}
+							panoId={lastResult.location.panoId}
 						/>
 					)}
+
 				{showResult && lastResult && (
-					<ResultOverlay
-						result={lastResult}
-						rounds={active.rounds}
-						streakMode={streakMode}
-						streak={active.streak}
-						stateStreak={active.stateStreak}
-						isLast={isLastRound(active)}
-						onNext={onNext}
-						onFinish={onFinish}
-					/>
+					<div className="lg-result-bar">
+						<div className="lg-result-bar__place">
+							{lastResult.truth && (
+								<>
+									<Flag code={lastResult.truth.country_code} height={24} />
+									<div className="lg-result-bar__where">
+										<span className="lg-result-bar__region truncate">
+											{lastResult.truth.admin || countryName(lastResult.truth.country_code)}
+										</span>
+										{lastResult.truth.admin && (
+											<span className="lg-result-bar__country truncate">
+												{countryName(lastResult.truth.country_code)}
+											</span>
+										)}
+									</div>
+								</>
+							)}
+						</div>
+
+						<dl className="lg-result-bar__stats">
+							{streak && (
+								<div className="lg-result-bar__stat">
+									<dt className="eyebrow">{t("Streak")}</dt>
+									<dd className="lg-result-bar__value lg-result-bar__value--streak">
+										<Tooltip content={streak}>
+											<span
+												role="img"
+												aria-label={streak}
+												className={lastResult.streakHit ? "is-hit" : "is-miss"}
+											>
+												<Icon path={lastResult.streakHit ? mdiCheck : mdiClose} size={30} />
+											</span>
+										</Tooltip>
+									</dd>
+								</div>
+							)}
+							<div className="lg-result-bar__stat">
+								<dt className="eyebrow">{t("Distance")}</dt>
+								<dd className="lg-result-bar__value">
+									{lastResult.distanceMeters != null
+										? formatDistance(lastResult.distanceMeters, 0)
+										: t("No guess")}
+								</dd>
+							</div>
+							<div className="lg-result-bar__stat lg-result-bar__stat--score">
+								<dt className="eyebrow">{t("Score")}</dt>
+								<dd className="lg-result-bar__value">{lastResult.score.toLocaleString()}</dd>
+								<Bar value={lastResult.score / MAX_SCORE} />
+							</div>
+						</dl>
+
+						<div className="lg-result-bar__actions">
+							<Button variant="primary" onClick={advance}>
+								{last ? t("View summary") : t("Next round")}
+							</Button>
+						</div>
+					</div>
 				)}
 			</div>
 		</div>

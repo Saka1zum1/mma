@@ -1,6 +1,6 @@
 import { registerPlugin } from "@/plugins/registry";
-import { GameSidebar } from "./GameSidebar";
 import { mdiGamepadVariantOutline } from "@mdi/js";
+import { LocalGuessrSidebar } from "./LocalGuessrSidebar";
 
 registerPlugin({
 	id: "localguessr",
@@ -8,6 +8,7 @@ registerPlugin({
 	description: "Play GeoGuessr games with your own map locations",
 	icon: mdiGamepadVariantOutline,
 	core: true,
+	keepAlive: true,
 	activate() {},
-	sidebar: GameSidebar,
+	sidebar: LocalGuessrSidebar,
 });

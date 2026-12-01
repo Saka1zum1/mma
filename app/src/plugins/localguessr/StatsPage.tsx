@@ -1,13 +1,19 @@
-import { useMemo, useRef, useState, useEffect, useCallback } from "react";
+﻿import { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/primitives/Button";
 import { Checkbox } from "@/components/primitives/Checkbox";
 import { EmptyState } from "@/components/primitives/Sidebar";
+import { IconButton } from "@/components/primitives/IconButton";
 import { useT, type MessageKey, type MessageParams } from "@/lib/i18n";
-import { mdiChartBoxOutline, mdiChevronDown } from "@mdi/js";
-import { computeAnalytics } from "./analyticsStore";
-import { clearSessions, deleteSession } from "../gameSessionStore";
-import { formatDistance } from "../ScoreUtils";
-import { countryFlagHtml, type GameSession } from "../GameState";
+import { mdiChartBoxOutline, mdiChevronDown, mdiEyeOutline, mdiRestart } from "@mdi/js";
+import { Flag } from "@/components/primitives/Flag";
+import { formatDistance } from "@/lib/util/format";
+import { movementLabels } from "./game";
+import {
+	clearStatsHistory,
+	computeStats,
+	deleteStatsSession,
+	type StatsSession,
+} from "./statsStore";
 
 type TrendRange = "all" | "year" | "month" | "week" | "today";
 
@@ -59,7 +65,7 @@ function ScoreTrendChart({
 	}, []);
 
 	if (points.length < 2) {
-		return <div className="gg-analytics__chart-empty">—</div>;
+		return <div className="lg-stats-page__chart-empty">—</div>;
 	}
 
 	// ── geometry ──────────────────────────────────────────────────
@@ -136,7 +142,7 @@ function ScoreTrendChart({
 			secant[i] = dx[i] !== 0 ? dy[i] / dx[i] : 0;
 		}
 
-		const slope = new Array<number>(n);
+		const slope = Array.from({ length: n }, () => 0);
 		slope[0] = secant[0];
 		slope[n - 1] = secant[n - 2];
 		for (let i = 1; i < n - 1; i++) {
@@ -177,18 +183,18 @@ function ScoreTrendChart({
 	const tooltipY = hover ? Math.max(4, hover.y - 56) : 0;
 
 	return (
-		<div ref={containerRef} className="gg-analytics__chart-wrap">
-			<svg className="gg-analytics__chart" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
+		<div ref={containerRef} className="lg-stats-page__chart-wrap">
+			<svg className="lg-stats-page__chart" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
 				<defs>
-					<linearGradient id="gg-chart-fill" x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0%" stopColor="var(--gg-accent)" stopOpacity="0.25" />
-						<stop offset="100%" stopColor="var(--gg-accent)" stopOpacity="0.02" />
+					<linearGradient id="lg-chart-fill" x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0%" stopColor="var(--accent)" stopOpacity="0.25" />
+						<stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
 					</linearGradient>
-					<linearGradient id="gg-chart-stroke" x1="0" y1="0" x2="1" y2="0">
-						<stop offset="0%" stopColor="var(--gg-accent)" stopOpacity="0.7" />
-						<stop offset="100%" stopColor="var(--gg-accent-purple)" stopOpacity="1" />
+					<linearGradient id="lg-chart-stroke" x1="0" y1="0" x2="1" y2="0">
+						<stop offset="0%" stopColor="var(--accent)" stopOpacity="0.7" />
+						<stop offset="100%" stopColor="var(--accent)" stopOpacity="1" />
 					</linearGradient>
-					<clipPath id="gg-chart-plot-clip">
+					<clipPath id="lg-chart-plot-clip">
 						<rect x={padL} y={padT} width={pw} height={ph} />
 					</clipPath>
 				</defs>
@@ -196,15 +202,15 @@ function ScoreTrendChart({
 				{/* grid lines */}
 				{yTicks.map((tk) => (
 					<line key={`g-${tk.y}`} x1={padL} y1={tk.y} x2={padL + pw} y2={tk.y}
-						stroke="var(--gg-border)" strokeWidth="0.8" strokeDasharray="5,5" />
+						stroke="var(--border-subtle)" strokeWidth="0.8" strokeDasharray="5,5" />
 				))}
 
-				<g clipPath="url(#gg-chart-plot-clip)">
+				<g clipPath="url(#lg-chart-plot-clip)">
 					{/* area fill under line */}
-					<path d={fillD} fill="url(#gg-chart-fill)" />
+					<path d={fillD} fill="url(#lg-chart-fill)" />
 
 					{/* line */}
-					<path d={pathD} fill="none" stroke="url(#gg-chart-stroke)" strokeWidth="2.2"
+					<path d={pathD} fill="none" stroke="url(#lg-chart-stroke)" strokeWidth="2.2"
 						strokeLinecap="round" strokeLinejoin="round" />
 				</g>
 
@@ -214,8 +220,8 @@ function ScoreTrendChart({
 					return (
 						<circle key={`pt-${i}`} cx={p.x} cy={p.y}
 							r={active ? 5.5 : 3.5}
-							fill={active ? "var(--gg-accent)" : "var(--gg-bg)"}
-							stroke={active ? "var(--gg-accent)" : "var(--gg-accent)"}
+							fill={active ? "var(--accent)" : "var(--surface-0)"}
+							stroke={active ? "var(--accent)" : "var(--accent)"}
 							strokeWidth={active ? 2 : 1.6}
 							style={{ cursor: "pointer", transition: "r 120ms, fill 120ms" }}
 							onMouseEnter={() => handleMouseEnter(i)}
@@ -228,16 +234,16 @@ function ScoreTrendChart({
 				{hover && (
 					<>
 						<line x1={hover.x} y1={padT} x2={hover.x} y2={padT + ph}
-							stroke="var(--gg-text)" strokeWidth="0.6" strokeDasharray="3,3" opacity="0.3" />
+							stroke="var(--text-1)" strokeWidth="0.6" strokeDasharray="3,3" opacity="0.3" />
 						<line x1={padL} y1={hover.y} x2={padL + pw} y2={hover.y}
-							stroke="var(--gg-text)" strokeWidth="0.6" strokeDasharray="3,3" opacity="0.3" />
+							stroke="var(--text-1)" strokeWidth="0.6" strokeDasharray="3,3" opacity="0.3" />
 					</>
 				)}
 
 				{/* y‑axis labels */}
 				{yTicks.map((tk) => (
 					<text key={`yl-${tk.y}`} x={padL - 8} y={tk.y + 4} textAnchor="end"
-						fontSize="10" fontFamily="var(--gg-font)" fill="var(--gg-muted)">
+						fontSize="10" fontFamily="inherit" fill="var(--text-2)">
 						{tk.label}
 					</text>
 				))}
@@ -245,14 +251,14 @@ function ScoreTrendChart({
 				{/* x‑axis labels */}
 				{xTicks.map((tk, i) => (
 					<text key={`xl-${i}`} x={tk.x} y={h - 6} textAnchor="middle"
-						fontSize="10" fontFamily="var(--gg-font)" fill="var(--gg-muted)">
+						fontSize="10" fontFamily="inherit" fill="var(--text-2)">
 						{tk.label}
 					</text>
 				))}
 
 				{/* axis titles */}
 				<text x={10} y={padT + ph / 2} textAnchor="middle" fontSize="10"
-					fontFamily="var(--gg-font)" fill="var(--gg-muted)" opacity="0.55"
+					fontFamily="inherit" fill="var(--text-2)" opacity="0.55"
 					transform={`rotate(-90, 10, ${padT + ph / 2})`}>
 					{t("Avg Score")}
 				</text>
@@ -261,13 +267,13 @@ function ScoreTrendChart({
 				{hover && (
 					<g>
 						<rect x={tooltipX - 110} y={tooltipY} width="220" height="42" rx="6"
-							fill="var(--gg-panel)" stroke="var(--gg-border)" strokeWidth="0.8" />
+							fill="var(--surface-1)" stroke="var(--border-subtle)" strokeWidth="0.8" />
 						<text x={tooltipX} y={tooltipY + 16} textAnchor="middle"
-							fontSize="12" fontFamily="var(--gg-font)" fill="var(--gg-accent)" fontWeight={600}>
+							fontSize="12" fontFamily="inherit" fill="var(--accent)" fontWeight={600}>
 							{hover.score.toLocaleString()} rolling · {hover.avgScore.toLocaleString()}/round
 						</text>
 						<text x={tooltipX} y={tooltipY + 32} textAnchor="middle"
-							fontSize="9" fontFamily="var(--gg-font)" fill="var(--gg-muted)">
+							fontSize="9" fontFamily="inherit" fill="var(--text-2)">
 							{hover.map} · {new Date(hover.at).toLocaleString()}
 						</text>
 					</g>
@@ -305,24 +311,24 @@ function FilterDropdown({
 	const display = value === "__all__" ? label : (selected?.label ?? value);
 
 	return (
-		<div className="gg-trend-filter" ref={ref}>
+		<div className="lg-trend-filter" ref={ref}>
 			<button
 				type="button"
-				className={`gg-trend-filter__btn ${open ? "gg-trend-filter__btn--open" : ""}`}
+				className={`lg-trend-filter__btn ${open ? "lg-trend-filter__btn--open" : ""}`}
 				onClick={() => setOpen(!open)}
 			>
-				<span className="gg-trend-filter__display">{display}</span>
-				<svg className="gg-trend-filter__chevron" viewBox="0 0 24 24" width="14" height="14">
+				<span className="lg-trend-filter__display">{display}</span>
+				<svg className="lg-trend-filter__chevron" viewBox="0 0 24 24" width="14" height="14">
 					<path fill="currentColor" d={mdiChevronDown} />
 				</svg>
 			</button>
 			{open && (
-				<div className="gg-trend-filter__menu">
+				<div className="lg-trend-filter__menu">
 					{options.map((o) => (
 						<button
 							key={o.value}
 							type="button"
-							className={`gg-trend-filter__opt ${o.value === value ? "gg-trend-filter__opt--active" : ""}`}
+							className={`lg-trend-filter__opt ${o.value === value ? "lg-trend-filter__opt--active" : ""}`}
 							onClick={() => { onChange(o.value); setOpen(false); }}
 						>
 							{o.label}
@@ -335,49 +341,59 @@ function FilterDropdown({
 }
 
 function accuracyClass(pct: number): string {
-	if (pct >= 90) return "gg-acc--green";
-	if (pct >= 75) return "gg-acc--yellow";
-	if (pct >= 50) return "gg-acc--orange";
-	return "gg-acc--red";
+	if (pct >= 90) return "lg-acc--green";
+	if (pct >= 75) return "lg-acc--yellow";
+	if (pct >= 50) return "lg-acc--orange";
+	return "lg-acc--red";
 }
 
-function ReplayEntry({ session, onReplay, onDelete }: {
-	session: GameSession;
+function ReplayEntry({
+	session,
+	onOpen,
+	onReplay,
+	onDelete,
+}: {
+	session: StatsSession;
+	onOpen: () => void;
 	onReplay: () => void;
 	onDelete: () => void;
 }) {
 	const { t } = useT();
 	return (
-		<div className="gg-analytics__row gg-analytics__row--game">
-			<span className="gg-analytics__name">{session.mapName}</span>
-			<span className="gg-analytics__meta">
-				{session.totalScore.toLocaleString()} · {session.config.movementMode} · {session.rounds.length}r
-				{session.rounds[0]?.distanceMeters != null
-					? ` · ${formatDistance(session.rounds[0].distanceMeters)}` : ""}
+		<div className="lg-stats-page__row lg-stats-page__row--game">
+			<span className="lg-stats-page__name">{session.mapName}</span>
+			<span className="lg-stats-page__meta">
+				{session.totalScore.toLocaleString()} · {movementLabels()[session.config.movementMode]} ·{" "}
+				{session.rounds.length}r
+				{session.firstDistance != null ? ` · ${formatDistance(session.firstDistance, 0)}` : ""}
 			</span>
-			<div className="gg-analytics__row-actions">
-				<button type="button" className="gg-analytics__replay" onClick={onReplay}>
-					{t("Replay")}</button>
-				<button type="button" className="gg-analytics__delete" onClick={onDelete}>×</button>
+			<div className="lg-stats-page__row-actions">
+				<IconButton icon={mdiEyeOutline} label={t("Open summary")} onClick={onOpen} />
+				<IconButton icon={mdiRestart} label={t("Play again with these rules")} onClick={onReplay} />
+				<button type="button" className="lg-stats-page__delete" onClick={onDelete}>
+					×
+				</button>
 			</div>
 		</div>
 	);
 }
 
-export function AnalyticsPage({
+export function StatsPage({
 	mapId,
 	onBack,
-	onReplaySession,
+	onOpenSummary,
+	onReplayRules,
 }: {
 	mapId?: string | null;
 	onBack: () => void;
-	onReplaySession?: (session: GameSession) => void;
+	onOpenSummary?: (session: StatsSession) => void;
+	onReplayRules?: (session: StatsSession) => void;
 }) {
 	const { t } = useT();
 	const [filterMap, setFilterMap] = useState(false);
 	const [version, setVersion] = useState(0);
 	const data = useMemo(
-		() => computeAnalytics(filterMap ? mapId : null),
+		() => computeStats(filterMap ? mapId : null),
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- manual recompute trigger after delete/clear
 		[filterMap, mapId, version],
 	);
@@ -455,7 +471,7 @@ export function AnalyticsPage({
 		{ value: "__all__", label: `${t("All")} ${t("Mode")}` },
 		...uniqueModes.map((m) => ({
 			value: m,
-			label: m === "moving" ? "Moving" : m === "no-move" ? "No Move" : m === "nmpz" ? "NMPZ" : m,
+			label: movementLabels()[m as keyof ReturnType<typeof movementLabels>] ?? m,
 		})),
 	], [uniqueModes, t]);
 
@@ -494,15 +510,19 @@ export function AnalyticsPage({
 		trendFilterMode,
 	]);
 
-	const handleReplay = useCallback((s: GameSession) => {
-		onReplaySession?.(s);
-	}, [onReplaySession]);
+	const handleOpen = useCallback((s: StatsSession) => {
+		onOpenSummary?.(s);
+	}, [onOpenSummary]);
+
+	const handleReplay = useCallback((s: StatsSession) => {
+		onReplayRules?.(s);
+	}, [onReplayRules]);
 
 	if (data.overview.gamesPlayed === 0) {
 		return (
-			<div className="gg-analytics">
-				<header className="gg-analytics__header">
-					<h2>{t("Analytics")}</h2>
+			<div className="lg-stats-page">
+				<header className="lg-stats-page__header">
+					<h2>{t("Stats")}</h2>
 					<Button variant="ghost" onClick={onBack}>{t("Back")}</Button>
 				</header>
 				<EmptyState icon={mdiChartBoxOutline}>{t("No games played yet. Start a round to build analytics.")}</EmptyState>
@@ -513,15 +533,15 @@ export function AnalyticsPage({
 	const o = data.overview;
 
 	return (
-		<div className="gg-analytics">
-			<header className="gg-analytics__header">
+		<div className="lg-stats-page">
+			<header className="lg-stats-page__header">
 				<div>
-					<h2>{t("Analytics")}</h2>
-					<p className="gg-analytics__sub">{t("Your local game history and accuracy")}</p>
+					<h2>{t("Stats")}</h2>
+					<p className="lg-stats-page__sub">{t("Your local game history and accuracy")}</p>
 				</div>
-				<div className="gg-analytics__header-actions">
+				<div className="lg-stats-page__header-actions">
 					{mapId && (
-						<label className="gg-analytics__filter">
+						<label className="lg-stats-page__filter">
 							<Checkbox checked={filterMap} onChange={(e) => setFilterMap(e.target.checked)} />
 							{t("Current map only")}
 						</label>
@@ -530,38 +550,38 @@ export function AnalyticsPage({
 				</div>
 			</header>
 
-			<div className="gg-analytics__cards">
-				<div className="gg-analytics__card">
-					<span className="gg-analytics__card-label">{t("Games")}</span>
-					<span className="gg-analytics__card-value">{o.gamesPlayed}</span>
+			<div className="lg-stats-page__cards">
+				<div className="lg-stats-page__card">
+					<span className="lg-stats-page__card-label">{t("Games")}</span>
+					<span className="lg-stats-page__card-value">{o.gamesPlayed}</span>
 				</div>
-				<div className="gg-analytics__card">
-					<span className="gg-analytics__card-label">{t("Avg score")}</span>
-					<span className="gg-analytics__card-value">{o.averageScore.toLocaleString()}</span>
+				<div className="lg-stats-page__card">
+					<span className="lg-stats-page__card-label">{t("Avg score")}</span>
+					<span className="lg-stats-page__card-value">{o.averageScore.toLocaleString()}</span>
 				</div>
-				<div className="gg-analytics__card">
-					<span className="gg-analytics__card-label">{t("Best score")}</span>
-					<span className="gg-analytics__card-value">{o.bestScore.toLocaleString()}</span>
+				<div className="lg-stats-page__card">
+					<span className="lg-stats-page__card-label">{t("Best score")}</span>
+					<span className="lg-stats-page__card-value">{o.bestScore.toLocaleString()}</span>
 				</div>
-				<div className="gg-analytics__card">
-					<span className="gg-analytics__card-label">{t("Best streak")}</span>
-					<span className="gg-analytics__card-value">{o.bestStreak}</span>
+				<div className="lg-stats-page__card">
+					<span className="lg-stats-page__card-label">{t("Best streak")}</span>
+					<span className="lg-stats-page__card-value">{o.bestStreak}</span>
 				</div>
-				<div className="gg-analytics__card">
-					<span className="gg-analytics__card-label">{t("5K rounds")}</span>
-					<span className="gg-analytics__card-value">{o.perfectRounds}</span>
+				<div className="lg-stats-page__card">
+					<span className="lg-stats-page__card-label">{t("5K rounds")}</span>
+					<span className="lg-stats-page__card-value">{o.perfectRounds}</span>
 				</div>
-				<div className="gg-analytics__card">
-					<span className="gg-analytics__card-label">{t("Total rounds")}</span>
-					<span className="gg-analytics__card-value">{o.totalRounds}</span>
+				<div className="lg-stats-page__card">
+					<span className="lg-stats-page__card-label">{t("Total rounds")}</span>
+					<span className="lg-stats-page__card-value">{o.totalRounds}</span>
 				</div>
 			</div>
 
-			<section className="gg-analytics__section">
+			<section className="lg-stats-page__section">
 				<h3>{t("Score trend")}</h3>
 
 				{/* Filter bar */}
-				<div className="gg-analytics__trend-filters">
+				<div className="lg-stats-page__trend-filters">
 					<FilterDropdown
 						label={t("Time")}
 						value={trendFilterRange}
@@ -597,39 +617,41 @@ export function AnalyticsPage({
 				<ScoreTrendChart points={filteredTrend} t={t} />
 			</section>
 
-			<section className="gg-analytics__section">
+			<section className="lg-stats-page__section">
 				<h3>{t("By country")}</h3>
-				<div className="gg-analytics__list">
+				<div className="lg-stats-page__list">
 					{data.byCountry.slice(0, 40).map((c) => (
-						<div key={c.countryCode} className="gg-analytics__row">
-							<span className="gg-analytics__flag" dangerouslySetInnerHTML={{ __html: countryFlagHtml(c.countryCode) || c.countryCode }} />
-							<span className="gg-analytics__name">{c.countryName}</span>
-							<span className={`gg-analytics__acc ${accuracyClass(c.accuracy)}`}>{c.accuracy}%</span>
-							<span className="gg-analytics__meta">{c.rounds} · avg {c.avgScore}</span>
+						<div key={c.countryCode} className="lg-stats-page__row">
+							<span className="lg-stats-page__flag">
+								<Flag code={c.countryCode === "??" ? null : c.countryCode} />
+							</span>
+							<span className="lg-stats-page__name">{c.countryName}</span>
+							<span className={`lg-stats-page__acc ${accuracyClass(c.accuracy)}`}>{c.accuracy}%</span>
+							<span className="lg-stats-page__meta">{c.rounds} · avg {c.avgScore}</span>
 						</div>
 					))}
 				</div>
 			</section>
 
-			<section className="gg-analytics__section">
+			<section className="lg-stats-page__section">
 				<h3>{t("By provider")}</h3>
-				<div className="gg-analytics__list">
+				<div className="lg-stats-page__list">
 					{data.byProvider.map((p) => (
-						<div key={p.provider} className="gg-analytics__row">
-							<span className="gg-analytics__name gg-analytics__provider">{p.provider}</span>
-							<span className="gg-analytics__meta">{p.rounds} rounds · avg {p.avgScore.toLocaleString()}</span>
+						<div key={p.provider} className="lg-stats-page__row">
+							<span className="lg-stats-page__name lg-stats-page__provider">{p.provider}</span>
+							<span className="lg-stats-page__meta">{p.rounds} rounds · avg {p.avgScore.toLocaleString()}</span>
 						</div>
 					))}
 				</div>
 			</section>
 
-			<section className="gg-analytics__section">
+			<section className="lg-stats-page__section">
 				<h3>{t("By movement mode")}</h3>
-				<div className="gg-analytics__list">
+				<div className="lg-stats-page__list">
 					{data.byMode.map((m) => (
-						<div key={m.mode} className="gg-analytics__row">
-							<span className="gg-analytics__name">{m.mode === "moving" ? "Moving" : m.mode === "no-move" ? "No Move" : m.mode === "nmpz" ? "NMPZ" : m.mode}</span>
-							<span className="gg-analytics__meta">
+						<div key={m.mode} className="lg-stats-page__row">
+							<span className="lg-stats-page__name">{movementLabels()[m.mode]}</span>
+							<span className="lg-stats-page__meta">
 								{m.games} games · avg {m.avgScore.toLocaleString()}
 							</span>
 						</div>
@@ -637,13 +659,13 @@ export function AnalyticsPage({
 				</div>
 			</section>
 
-			<section className="gg-analytics__section">
+			<section className="lg-stats-page__section">
 				<h3>{t("By map")}</h3>
-				<div className="gg-analytics__list">
+				<div className="lg-stats-page__list">
 					{data.byMap.map((m) => (
-						<div key={m.mapId} className="gg-analytics__row">
-							<span className="gg-analytics__name">{m.mapName}</span>
-							<span className="gg-analytics__meta">
+						<div key={m.mapId} className="lg-stats-page__row">
+							<span className="lg-stats-page__name">{m.mapName}</span>
+							<span className="lg-stats-page__meta">
 								{m.games} games · avg {m.avgScore.toLocaleString()} · best {m.bestScore.toLocaleString()}
 							</span>
 						</div>
@@ -651,25 +673,33 @@ export function AnalyticsPage({
 				</div>
 			</section>
 
-			<section className="gg-analytics__section">
+			<section className="lg-stats-page__section">
 				<h3>{t("Recently played")}</h3>
-				<div className="gg-analytics__list">
+				<div className="lg-stats-page__list">
 					{data.recent.map((s) => (
 						<ReplayEntry
 							key={s.id}
 							session={s}
+							onOpen={() => handleOpen(s)}
 							onReplay={() => handleReplay(s)}
-							onDelete={() => { deleteSession(s.id); setVersion((n) => n + 1); }}
+							onDelete={() => { deleteStatsSession(s.id); setVersion((n) => n + 1); }}
 						/>
 					))}
 				</div>
 			</section>
 
-			<div className="gg-analytics__footer">
-				<Button variant="destructive" onClick={() => { clearSessions(); setVersion((n) => n + 1); }}>
+			<div className="lg-stats-page__footer">
+				<Button
+					variant="destructive"
+					onClick={() => {
+						clearStatsHistory(filterMap ? mapId : null);
+						setVersion((n) => n + 1);
+					}}
+				>
 					{t("Clear history")}
 				</Button>
 			</div>
 		</div>
 	);
 }
+
