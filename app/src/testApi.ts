@@ -49,13 +49,13 @@ export function deleteMap(id: string) {
 
 export async function importPaste(text: string) {
 	await cmd.storeImportPastePreview(text);
-	const r = await cmd.storeImportFile([], null);
+	const r = await cmd.storeImportFile([], null, null);
 	await mutate(() => Promise.resolve(r));
 	return [r];
 }
 
 export async function importFile(droppedFields: string[], tagName?: string) {
-	const r = await cmd.storeImportFile(droppedFields, tagName ?? null);
+	const r = await cmd.storeImportFile(droppedFields, tagName ?? null, null);
 	await mutate(() => Promise.resolve(r));
 	return r;
 }

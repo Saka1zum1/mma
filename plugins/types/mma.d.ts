@@ -169,9 +169,9 @@ declare const commands$1: {
      *  list by recency in the dashboard.
      */
     storeTouchMapOpened: (mapId: string) => Promise<null>;
-    /**  Rename a folder across all maps that reference it. */
+    /**  Rename a folder across all maps that reference it, including slash-nested children. */
     storeRenameFolder: (from: string, to: string) => Promise<null>;
-    /**  Delete a folder by setting all its maps' folder to `NULL` (moves them to root). */
+    /**  Delete a folder. Maps in it move up to the parent path. Nested children keep their tail. */
     storeDeleteFolder: (name: string) => Promise<null>;
     /**  List all user-created tables with their row counts. Excludes SQLite internals. */
     storeDbTableInfo: () => Promise<DbTableInfo[]>;
@@ -185,9 +185,10 @@ declare const commands$1: {
     /**
      *  Apply partial patches to existing locations. `record_undo` defaults to true;
      *  set to false for ephemeral updates (e.g., plugin-driven batch modifications
-     *  that manage their own undo).
+     *  that manage their own undo). `extend_undo` folds an undoable patch into the
+     *  newest undo step.
      */
-    storeUpdateLocations: (updates: Update<LocationPatch_Deserialize>[], recordUndo: boolean | null, extendUndo?: boolean | null) => Promise<MutationResult>;
+    storeUpdateLocations: (updates: Update<LocationPatch_Deserialize>[], recordUndo: boolean | null, extendUndo: boolean | null) => Promise<MutationResult>;
     /**
      *  Set (or clear) the active location. Fire-and-forget from JS; no re-render triggered.
      *  JS patches the cell buffer synchronously to hide/show the active marker.
@@ -411,7 +412,7 @@ declare const commands$1: {
      *  `store_import_preview`/`store_import_paste_preview`. Fields in `dropped_fields`
      *  (e.g. `"heading"`, `"extra.countryCode"`) are zeroed/removed.
      */
-    storeImportFile: (droppedFields: string[], tagName: string | null, droppedTags?: string[] | null) => Promise<EditorImportResult>;
+    storeImportFile: (droppedFields: string[], tagName: string | null, droppedTags: string[] | null) => Promise<EditorImportResult>;
     /**
      *  The location a pasted Maps URL names, short links resolved. A link that names only a
      *  panorama takes its position from that panorama's metadata.
@@ -2712,8 +2713,8 @@ export type MaybeLocation = Location | number;
 declare function locId(m: MaybeLocation): number;
 declare function isImportPreview(loc: Location): boolean;
 declare function isSeenPreview(loc: Location): boolean;
-/** Build a Location from lat/lng plus overrides. `id` stays 0 until `addLocations`
- *  writes the real id back into the object. */
+/** Build a new Location from lat/lng plus overrides. Its `id` is 0, whatever the
+ *  overrides hold, until `addLocations` writes the real id back into the object. */
 declare function createLocation(partial: Partial<Location> & LatLng): Location;
 /** A new Location at the viewer's live camera, carrying `source`'s flags, provider, and
  *  the given tags. `extra` describes the pano it was fetched for, so it only survives a
@@ -3081,6 +3082,8 @@ declare const getActiveSelections: () => Selection[];
 declare function currentSelection(): Selector;
 /** Overwrite the selected-id set directly, bypassing selection resolution. Rarely what you want -- prefer `addSelections`. */
 declare function setSelectedLocationIds(ids: SelectedIds): void;
+/** Apply another window's plugin data onto the open map without writing it again. */
+declare function adoptMapPluginData(pluginId: string, data: Record<string, unknown>): void;
 declare function renameMap(id: string, name: string): Promise<void>;
 declare function updateMapLabels(id: string, labels: string[]): Promise<void>;
 declare function updateMapMeta(patch: MapMetaPatch_Deserialize): Promise<void> | undefined;
@@ -3111,6 +3114,15 @@ declare function renameField(from: string, to: string, winner?: MergeWinner): Pr
 declare function deleteField(key: string): Promise<void>;
 /** Rewrite a field across `selector` in Rust. */
 declare function applyFieldOp(selector: Selector, op: FieldOp, recordUndo?: boolean): Promise<FieldOpResult>;
+/** Whether a selection edit can be stepped back without touching location history. */
+declare function canUndoSelection(): boolean;
+/** Whether a stepped-back selection edit can be reapplied. */
+declare function canRedoSelection(): boolean;
+/** Restore the previous selection list. Location undo is left alone. */
+declare function undoSelection(): Promise<void> | undefined;
+/** Reapply a selection list undone with {@link undoSelection}. */
+declare function redoSelection(): Promise<void> | undefined;
+declare function resetSelectionHistory(): void;
 /** Toggle a selection's ghosted state and re-sync (excludes/includes it from the overlay). */
 declare function toggleGhostSelection(key: string): Promise<void>;
 /** "Solo" a selection: ghost every other top-level selection, keep this one visible.
@@ -3118,6 +3130,10 @@ declare function toggleGhostSelection(key: string): Promise<void>;
 declare function isolateSelection(key: string): Promise<void>;
 /** Ghost every top-level selection; if all are already ghosted, un-ghost them all. */
 declare function toggleGhostAllSelections(): Promise<void>;
+/** Replace one polygon selection in a single selection-undo step. */
+declare function replacePolygonSelection(key: string, polygon: Extract<Selector, {
+    type: "Polygon";
+}>["polygon"], includeInformational: boolean): Promise<void>;
 /** Add selections to the sidebar and highlight their locations. Same-key selections replace. */
 declare function addSelections(selector: Selector[]): Promise<void>;
 /** No-op (no sync) when none of the keys are live selections. */
@@ -3248,7 +3264,10 @@ export type store_MapState = MapState;
 declare const store_addLocations: typeof addLocations;
 declare const store_addSelections: typeof addSelections;
 declare const store_addTagToLocations: typeof addTagToLocations;
+declare const store_adoptMapPluginData: typeof adoptMapPluginData;
 declare const store_applyFieldOp: typeof applyFieldOp;
+declare const store_canRedoSelection: typeof canRedoSelection;
+declare const store_canUndoSelection: typeof canUndoSelection;
 declare const store_cancelAutosave: typeof cancelAutosave;
 declare const store_checkoutCommit: typeof checkoutCommit;
 declare const store_closeDuplicates: typeof closeDuplicates;
@@ -3290,6 +3309,7 @@ declare const store_previewDuplicateGroups: typeof previewDuplicateGroups;
 declare const store_previewVirtualLocation: typeof previewVirtualLocation;
 declare const store_pruneDuplicates: typeof pruneDuplicates;
 declare const store_redo: typeof redo;
+declare const store_redoSelection: typeof redoSelection;
 declare const store_removeChildFromSelection: typeof removeChildFromSelection;
 declare const store_removeDuplicate: typeof removeDuplicate;
 declare const store_removeLocations: typeof removeLocations;
@@ -3300,6 +3320,8 @@ declare const store_renameField: typeof renameField;
 declare const store_renameMap: typeof renameMap;
 declare const store_reorderSelection: typeof reorderSelection;
 declare const store_reorderTags: typeof reorderTags;
+declare const store_replacePolygonSelection: typeof replacePolygonSelection;
+declare const store_resetSelectionHistory: typeof resetSelectionHistory;
 declare const store_resetSelections: typeof resetSelections;
 declare const store_resolveIds: typeof resolveIds;
 declare const store_resolveLocation: typeof resolveLocation;
@@ -3324,6 +3346,7 @@ declare const store_toggleManualSelection: typeof toggleManualSelection;
 declare const store_toggleProvidersMode: typeof toggleProvidersMode;
 declare const store_toggleTagSelections: typeof toggleTagSelections;
 declare const store_undo: typeof undo;
+declare const store_undoSelection: typeof undoSelection;
 declare const store_updateFilterSelection: typeof updateFilterSelection;
 declare const store_updateLocations: typeof updateLocations;
 declare const store_updateMapLabels: typeof updateMapLabels;
@@ -3332,7 +3355,7 @@ declare const store_updateTags: typeof updateTags;
 declare const store_useMapState: typeof useMapState;
 declare const store_waitForInflightPersist: typeof waitForInflightPersist;
 declare namespace store {
-  export { store_addLocations as addLocations, store_addSelections as addSelections, store_addTagToLocations as addTagToLocations, store_applyFieldOp as applyFieldOp, store_cancelAutosave as cancelAutosave, store_checkoutCommit as checkoutCommit, store_closeDuplicates as closeDuplicates, closeMap$1 as closeMap, store_commitMap as commitMap, store_composeSelections as composeSelections, store_countBy as countBy, store_countIn as countIn, store_createTags as createTags, store_currentSelection as currentSelection, store_decomposeChild as decomposeChild, store_deleteField as deleteField, store_deleteTags as deleteTags, store_discardOpenMap as discardOpenMap, store_duplicateLocation as duplicateLocation, store_emitBitmask as emitBitmask, store_exitPluginMode as exitPluginMode, store_exitProvidersMode as exitProvidersMode, store_fetchBounds as fetchBounds, store_fetchLocations as fetchLocations, store_fieldCoverage as fieldCoverage, store_fieldValues as fieldValues, store_flushSave as flushSave, store_getActiveSelections as getActiveSelections, store_getMapState as getMapState, store_getSelectedTagIds as getSelectedTagIds, store_getSelectedTagIdsDeep as getSelectedTagIdsDeep, store_getTag as getTag, store_getVisibleTags as getVisibleTags, store_holdAutosave as holdAutosave, store_initStore as initStore, store_isolateSelection as isolateSelection, store_mapOpen as mapOpen, store_mergeDuplicates as mergeDuplicates, store_mutate as mutate, store_openDuplicateLocation as openDuplicateLocation, openMap$1 as openMap, store_openStagedLocation as openStagedLocation, store_partition as partition, store_previewDuplicateGroups as previewDuplicateGroups, store_previewVirtualLocation as previewVirtualLocation, store_pruneDuplicates as pruneDuplicates, store_redo as redo, store_removeChildFromSelection as removeChildFromSelection, store_removeDuplicate as removeDuplicate, store_removeLocations as removeLocations, store_removeSelections as removeSelections, store_removeTagFromAllLocations as removeTagFromAllLocations, store_removeTagFromLocations as removeTagFromLocations, store_renameField as renameField, store_renameMap as renameMap, store_reorderSelection as reorderSelection, store_reorderTags as reorderTags, store_resetSelections as resetSelections, store_resolveIds as resolveIds, store_resolveLocation as resolveLocation, store_sampleFrom as sampleFrom, store_scheduleAutoCommit as scheduleAutoCommit, store_scheduleSave as scheduleSave, store_selectIntersection as selectIntersection, store_selectInverse as selectInverse, store_selectRandomFromSelection as selectRandomFromSelection, store_selectSpacedFromSelection as selectSpacedFromSelection, store_selectUnion as selectUnion, store_setActiveLocation as setActiveLocation, store_setMapExtraFields as setMapExtraFields, store_setPluginMode as setPluginMode, store_setPolygonName as setPolygonName, store_setSelectedLocationIds as setSelectedLocationIds, store_setSelectionColors as setSelectionColors, store_setWorkArea as setWorkArea, store_toggleGhostAllSelections as toggleGhostAllSelections, store_toggleGhostSelection as toggleGhostSelection, store_toggleManualSelection as toggleManualSelection, store_toggleProvidersMode as toggleProvidersMode, store_toggleTagSelections as toggleTagSelections, store_undo as undo, store_updateFilterSelection as updateFilterSelection, store_updateLocations as updateLocations, store_updateMapLabels as updateMapLabels, store_updateMapMeta as updateMapMeta, store_updateTags as updateTags, store_useMapState as useMapState, store_waitForInflightPersist as waitForInflightPersist };
+  export { store_addLocations as addLocations, store_addSelections as addSelections, store_addTagToLocations as addTagToLocations, store_adoptMapPluginData as adoptMapPluginData, store_applyFieldOp as applyFieldOp, store_canRedoSelection as canRedoSelection, store_canUndoSelection as canUndoSelection, store_cancelAutosave as cancelAutosave, store_checkoutCommit as checkoutCommit, store_closeDuplicates as closeDuplicates, closeMap$1 as closeMap, store_commitMap as commitMap, store_composeSelections as composeSelections, store_countBy as countBy, store_countIn as countIn, store_createTags as createTags, store_currentSelection as currentSelection, store_decomposeChild as decomposeChild, store_deleteField as deleteField, store_deleteTags as deleteTags, store_discardOpenMap as discardOpenMap, store_duplicateLocation as duplicateLocation, store_emitBitmask as emitBitmask, store_exitPluginMode as exitPluginMode, store_exitProvidersMode as exitProvidersMode, store_fetchBounds as fetchBounds, store_fetchLocations as fetchLocations, store_fieldCoverage as fieldCoverage, store_fieldValues as fieldValues, store_flushSave as flushSave, store_getActiveSelections as getActiveSelections, store_getMapState as getMapState, store_getSelectedTagIds as getSelectedTagIds, store_getSelectedTagIdsDeep as getSelectedTagIdsDeep, store_getTag as getTag, store_getVisibleTags as getVisibleTags, store_holdAutosave as holdAutosave, store_initStore as initStore, store_isolateSelection as isolateSelection, store_mapOpen as mapOpen, store_mergeDuplicates as mergeDuplicates, store_mutate as mutate, store_openDuplicateLocation as openDuplicateLocation, openMap$1 as openMap, store_openStagedLocation as openStagedLocation, store_partition as partition, store_previewDuplicateGroups as previewDuplicateGroups, store_previewVirtualLocation as previewVirtualLocation, store_pruneDuplicates as pruneDuplicates, store_redo as redo, store_redoSelection as redoSelection, store_removeChildFromSelection as removeChildFromSelection, store_removeDuplicate as removeDuplicate, store_removeLocations as removeLocations, store_removeSelections as removeSelections, store_removeTagFromAllLocations as removeTagFromAllLocations, store_removeTagFromLocations as removeTagFromLocations, store_renameField as renameField, store_renameMap as renameMap, store_reorderSelection as reorderSelection, store_reorderTags as reorderTags, store_replacePolygonSelection as replacePolygonSelection, store_resetSelectionHistory as resetSelectionHistory, store_resetSelections as resetSelections, store_resolveIds as resolveIds, store_resolveLocation as resolveLocation, store_sampleFrom as sampleFrom, store_scheduleAutoCommit as scheduleAutoCommit, store_scheduleSave as scheduleSave, store_selectIntersection as selectIntersection, store_selectInverse as selectInverse, store_selectRandomFromSelection as selectRandomFromSelection, store_selectSpacedFromSelection as selectSpacedFromSelection, store_selectUnion as selectUnion, store_setActiveLocation as setActiveLocation, store_setMapExtraFields as setMapExtraFields, store_setPluginMode as setPluginMode, store_setPolygonName as setPolygonName, store_setSelectedLocationIds as setSelectedLocationIds, store_setSelectionColors as setSelectionColors, store_setWorkArea as setWorkArea, store_toggleGhostAllSelections as toggleGhostAllSelections, store_toggleGhostSelection as toggleGhostSelection, store_toggleManualSelection as toggleManualSelection, store_toggleProvidersMode as toggleProvidersMode, store_toggleTagSelections as toggleTagSelections, store_undo as undo, store_undoSelection as undoSelection, store_updateFilterSelection as updateFilterSelection, store_updateLocations as updateLocations, store_updateMapLabels as updateMapLabels, store_updateMapMeta as updateMapMeta, store_updateTags as updateTags, store_useMapState as useMapState, store_waitForInflightPersist as waitForInflightPersist };
   export type { store_MapState as MapState };
 }
 
@@ -3478,6 +3501,22 @@ declare const COMMANDS: {
         defaultBinding: string;
         execute: typeof redo;
         enabled: () => boolean;
+    };
+    undoSelection: {
+        label: "Undo selection";
+        icon: string;
+        group: "Selections";
+        defaultBinding: string;
+        execute: () => void;
+        enabled: typeof canUndoSelection;
+    };
+    redoSelection: {
+        label: "Redo selection";
+        icon: string;
+        group: "Selections";
+        defaultBinding: string;
+        execute: () => void;
+        enabled: typeof canRedoSelection;
     };
     export: {
         label: "Export";
@@ -4265,7 +4304,7 @@ declare function beginImportFromPath(path: string): Promise<void>;
 /** Stage pasted text for preview. Throws if no locations are found. */
 declare function beginImportPaste(text: string): Promise<void>;
 /** Commit the staged import, optionally dropping fields and applying a bulk tag. */
-declare function confirmImport(droppedFields: string[], tagName?: string): Promise<EditorImportResult | null>;
+declare function confirmImport(droppedFields: string[], tagName?: string, droppedTags?: string[]): Promise<EditorImportResult | null>;
 /** Discard the staged import without committing. */
 declare function cancelImport(): void;
 
@@ -4399,8 +4438,11 @@ declare const EVENT_DEFS: {
     "selection:change": Selection[];
     "active:change": number | null;
     "map:open": MapData;
+    "map:open-failed": string;
     "map:close": void;
     "store:changed": void;
+    /** A plugin's data on the open map changed, including a write not yet saved. */
+    "map-plugin:changed": void;
     "render:delta": RenderDelta;
     "render:selection": SelectionBitmaskPayload;
     "map-list:changed": void;
@@ -5602,10 +5644,14 @@ declare namespace seen {
 export interface ResolvedPano {
     pano: google.maps.StreetViewResolvedPanoramaData | null;
     isFallback: boolean;
+    /** Pinned id whose lookup failed. Show this id; do not fall back to coordinates. */
+    keepPanoId?: string | null;
 }
 
 declare let singletonPano: google.maps.StreetViewPanorama | null;
 declare const singletonDiv: HTMLDivElement;
+/** The viewer snapshots its container once per trigger, so a mid-layout read needs the next frame too. */
+declare function retriggerPanoResize(pano: google.maps.StreetViewPanorama | null | undefined): void;
 declare function getPanorama(): google.maps.StreetViewPanorama | null;
 /** The live viewer's camera in the stored zoom domain. Zeroed if there is no viewer. */
 declare function capturePov(pano?: google.maps.StreetViewPanorama | null): LocationPOV;
@@ -5623,6 +5669,7 @@ declare const panoSingleton_capturePov: typeof capturePov;
 declare const panoSingleton_clearSingletonPano: typeof clearSingletonPano;
 declare const panoSingleton_getPanorama: typeof getPanorama;
 declare const panoSingleton_loadSeenPano: typeof loadSeenPano;
+declare const panoSingleton_retriggerPanoResize: typeof retriggerPanoResize;
 declare const panoSingleton_singletonDiv: typeof singletonDiv;
 declare const panoSingleton_singletonPano: typeof singletonPano;
 declare namespace panoSingleton {
@@ -5633,6 +5680,7 @@ declare namespace panoSingleton {
     panoSingleton_clearSingletonPano as clearSingletonPano,
     panoSingleton_getPanorama as getPanorama,
     panoSingleton_loadSeenPano as loadSeenPano,
+    panoSingleton_retriggerPanoResize as retriggerPanoResize,
     panoSingleton_singletonDiv as singletonDiv,
     panoSingleton_singletonPano as singletonPano,
   };
@@ -5640,10 +5688,16 @@ declare namespace panoSingleton {
 
 /** True when the location is missing any of the given enrich fields (default: the enabled set). */
 declare function needsEnrichment(loc: Location, enrichFields?: string[]): boolean;
+/** Where an in-flight enrich should land. Save flips `extendUndo` and may retarget `id`
+ *  after the draft becomes a stored row. */
+export interface EnrichLanding {
+    id: number;
+    extendUndo: boolean;
+}
 /** Enrich a single location (used on pano load). `data` is the answer the caller
  *  already has from the `metadata` query; without one this fetches it. The patch is the
  *  same one the svMeta procedure writes in a run. */
-declare function enrich(loc: Location, data?: Pano | null, signal?: AbortSignal): Promise<boolean>;
+declare function enrich(loc: Location, data?: Pano | null, signal?: AbortSignal, landing?: EnrichLanding): Promise<boolean>;
 export interface PanoResolveConfig {
     radius: number;
     /** The enrich fields the run is after. Set, the prelude resolves a pano only for a
@@ -5688,6 +5742,7 @@ declare function enrichAll$1(selector: Selector, opts?: {
     onProgress?: (done: number, total: number, label?: string, parts?: ProviderPart[]) => void;
 }): Promise<EnrichResult>;
 
+export type enrich$1_EnrichLanding = EnrichLanding;
 export type enrich$1_EnrichOutcome = EnrichOutcome;
 export type enrich$1_EnrichResult = EnrichResult;
 export type enrich$1_PanoResolveConfig = PanoResolveConfig;
@@ -5701,7 +5756,7 @@ declare const enrich$1_svMetaProvider: typeof svMetaProvider;
 declare const enrich$1_timezoneProvider: typeof timezoneProvider;
 declare namespace enrich$1 {
   export { enrich$1_enrich as enrich, enrichAll$1 as enrichAll, enrich$1_exactDateProvider as exactDateProvider, enrich$1_needsEnrichment as needsEnrichment, enrich$1_panoResolveProvider as panoResolveProvider, enrich$1_panoResolveSpec as panoResolveSpec, enrich$1_subdivisionProvider as subdivisionProvider, enrich$1_svMetaProvider as svMetaProvider, enrich$1_timezoneProvider as timezoneProvider };
-  export type { enrich$1_EnrichOutcome as EnrichOutcome, enrich$1_EnrichResult as EnrichResult, enrich$1_PanoResolveConfig as PanoResolveConfig };
+  export type { enrich$1_EnrichLanding as EnrichLanding, enrich$1_EnrichOutcome as EnrichOutcome, enrich$1_EnrichResult as EnrichResult, enrich$1_PanoResolveConfig as PanoResolveConfig };
 }
 
 /**
@@ -5982,13 +6037,16 @@ export interface MapHostContract<K extends MapHostKind = MapHostKind> {
     /** CSS cursor over the map; null restores the host's default. */
     setCursor(v: string | null): void;
     setDoubleClickZoom(v: boolean): void;
-    createDeckOverlay(): DeckOverlayHandle;
+    /** A new deck.gl overlay on this map. `base` draws beneath every `top` overlay. */
+    createDeckOverlay(tier?: OverlayTier): DeckOverlayHandle;
     triggerClickAt(latLng: LatLng): void;
     applyPrefs(prefs: MapEmbedPrefs, opts: BasemapOpts): void;
     setSvOpacity(v: number): void;
     resize(): void;
     destroy(): void;
 }
+/** Where an overlay draws among a map's overlays. The editor's markers are the base. */
+export type OverlayTier = "base" | "top";
 export type MapHost = {
     [K in MapHostKind]: MapHostContract<K>;
 }[MapHostKind];
