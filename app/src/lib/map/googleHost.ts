@@ -2,7 +2,8 @@
 
 import { GoogleMapsOverlay } from "@deck.gl/google-maps";
 import type { GoogleMapsOverlayProps } from "@deck.gl/google-maps";
-import type { PickingInfo } from "@deck.gl/core";
+import type { Deck, PickingInfo } from "@deck.gl/core";
+import { paceDeck } from "@/lib/render/deckPace";
 import { registerDeckStats, type DeckMetrics } from "@/lib/render/renderStats";
 import { releaseDeckContext } from "@/lib/render/webglContexts";
 import { google } from "@/lib/sv/opensv";
@@ -10,14 +11,16 @@ import { resolveStackForPrefs } from "@/lib/geo/mapStack";
 import { getStyleBackgroundColor } from "@/lib/geo/mapStyles";
 import type { MapEmbedPrefs } from "@/store/mapEmbedPrefs";
 import type { LatLng, Bounds } from "@/types";
-import type {
-	MapHost,
-	MapHostContract,
-	MapHostEvents,
-	BasemapOpts,
-	CreateHostOpts,
-	DeckOverlayHandle,
-	DeckOverlayProps,
+import {
+	overlayZ,
+	type MapHost,
+	type MapHostContract,
+	type MapHostEvents,
+	type BasemapOpts,
+	type CreateHostOpts,
+	type DeckOverlayHandle,
+	type DeckOverlayProps,
+	type OverlayTier,
 } from "@/lib/map/host";
 
 const DEFAULT_CURSOR = "crosshair";
@@ -46,6 +49,7 @@ class GoogleDeckOverlay implements DeckOverlayHandle {
 
 	constructor(
 		map: google.maps.Map,
+		tier: OverlayTier,
 		private onFinalize: (self: GoogleDeckOverlay) => void,
 	) {
 		this.unregisterStats = registerDeckStats({
@@ -64,7 +68,15 @@ class GoogleDeckOverlay implements DeckOverlayHandle {
 		this.raf = requestAnimationFrame(() => {
 			this.raf = 0;
 			if (this.finalized) return;
-			this.overlay = new GoogleMapsOverlay({ layers: [], pickingRadius: 2 });
+			this.overlay = new GoogleMapsOverlay({
+				layers: [],
+				pickingRadius: 2,
+				style: { zIndex: overlayZ(tier) },
+				onLoad: () => {
+					const deck = (this.overlay as unknown as { _deck?: Deck } | null)?._deck;
+					if (deck) paceDeck(deck);
+				},
+			});
 			this.overlay.setMap(map);
 			if (Object.keys(this.pending).length > 0) this.setProps(this.pending);
 			this.pending = {};
@@ -236,9 +248,9 @@ class GoogleMapHost implements MapHostContract<"google"> {
 		this.map.setOptions({ disableDoubleClickZoom: !v });
 	}
 
-	createDeckOverlay(): DeckOverlayHandle {
+	createDeckOverlay(tier: OverlayTier = "top"): DeckOverlayHandle {
 		this.ensureProjector();
-		const handle = new GoogleDeckOverlay(this.map, (self) => this.overlays.delete(self));
+		const handle = new GoogleDeckOverlay(this.map, tier, (self) => this.overlays.delete(self));
 		this.overlays.add(handle);
 		return handle;
 	}

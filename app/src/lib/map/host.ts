@@ -70,7 +70,8 @@ export interface MapHostContract<K extends MapHostKind = MapHostKind> {
 	setCursor(v: string | null): void;
 	setDoubleClickZoom(v: boolean): void;
 
-	createDeckOverlay(): DeckOverlayHandle;
+	/** A new deck.gl overlay on this map. `base` draws beneath every `top` overlay. */
+	createDeckOverlay(tier?: OverlayTier): DeckOverlayHandle;
 	// Route a synthetic click at the coordinate through the deck click pipeline.
 	triggerClickAt(latLng: LatLng): void;
 
@@ -78,6 +79,15 @@ export interface MapHostContract<K extends MapHostKind = MapHostKind> {
 	setSvOpacity(v: number): void;
 	resize(): void;
 	destroy(): void;
+}
+
+/** Where an overlay draws among a map's overlays. The editor's markers are the base. */
+export type OverlayTier = "base" | "top";
+
+const OVERLAY_Z: Record<OverlayTier, string> = { base: "0", top: "1" };
+
+export function overlayZ(tier: OverlayTier): string {
+	return OVERLAY_Z[tier];
 }
 
 // Discriminated union over the registered kinds, so `host.kind === "x"` narrows

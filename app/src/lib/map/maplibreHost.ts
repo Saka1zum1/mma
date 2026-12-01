@@ -14,21 +14,24 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import { releaseDeckContext } from "@/lib/render/webglContexts";
-import type { PickingInfo } from "@deck.gl/core";
+import type { Deck, PickingInfo } from "@deck.gl/core";
+import { paceDeck } from "@/lib/render/deckPace";
 import { buildTileUrl, type TileConfig } from "@/lib/geo/tiles";
 import { createSvConfigForPrefs } from "@/lib/geo/mapStack";
 import { vectorStyleUrl } from "@/lib/geo/mapStyles";
 import { log } from "@/lib/util/log";
 import type { MapEmbedPrefs } from "@/store/mapEmbedPrefs";
 import type { LatLng, Bounds } from "@/types";
-import type {
-	MapHost,
-	MapHostContract,
-	MapHostEvents,
-	BasemapOpts,
-	CreateHostOpts,
-	DeckOverlayHandle,
-	DeckOverlayProps,
+import {
+	overlayZ,
+	type MapHost,
+	type MapHostContract,
+	type MapHostEvents,
+	type BasemapOpts,
+	type CreateHostOpts,
+	type DeckOverlayHandle,
+	type DeckOverlayProps,
+	type OverlayTier,
 } from "@/lib/map/host";
 
 const ZOOM_OFFSET = 1;
@@ -77,10 +80,21 @@ class MapLibreDeckOverlay implements DeckOverlayHandle {
 
 	constructor(
 		private map: maplibregl.Map,
+		tier: OverlayTier,
 		private onFinalize: (self: MapLibreDeckOverlay) => void,
 	) {
-		this.overlay = new MapboxOverlay({ interleaved: false, layers: [], pickingRadius: 2 });
+		this.overlay = new MapboxOverlay({
+			interleaved: false,
+			layers: [],
+			pickingRadius: 2,
+			onLoad: () => {
+				const deck = (this.overlay as unknown as { _deck?: Deck })._deck;
+				if (deck) paceDeck(deck);
+			},
+		});
 		map.addControl(this.overlay);
+		const container = (this.overlay as unknown as { _container?: HTMLElement })._container;
+		if (container) container.style.zIndex = overlayZ(tier);
 	}
 
 	setProps(props: Partial<DeckOverlayProps>) {
@@ -315,8 +329,8 @@ class MapLibreHost implements MapHostContract<"maplibre"> {
 		else this.map.doubleClickZoom.disable();
 	}
 
-	createDeckOverlay(): DeckOverlayHandle {
-		const handle = new MapLibreDeckOverlay(this.map, (self) => this.overlays.delete(self));
+	createDeckOverlay(tier: OverlayTier = "top"): DeckOverlayHandle {
+		const handle = new MapLibreDeckOverlay(this.map, tier, (self) => this.overlays.delete(self));
 		this.overlays.add(handle);
 		return handle;
 	}

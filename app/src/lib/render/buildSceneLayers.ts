@@ -28,7 +28,8 @@ import {
 	MEASURE_NODE_PX,
 } from "@/lib/sv/measure";
 import { asRgb, type RGB } from "@/lib/util/color";
-import { bearingDeg, unwrapRing } from "@/lib/geo/geo";
+import { unwrapRing } from "@/lib/geo/geo";
+import { getTrailHeading } from "@/lib/sv/svTrail";
 
 export const LOCATION_LAYER_ID = "locations";
 export const PERFECT_SCORE_LAYER_ID = "perfect-score";
@@ -232,58 +233,41 @@ export function buildSceneLayers(cm: CellManager, ctx: SceneContext): Layer[] {
 	}
 
 	const svTrail = getTrail();
-	if (ctx.svTrail && svTrail.length >= 2) {
+	if (ctx.svTrail && svTrail.length >= 1) {
 		const trailRgb = asRgb(ctx.svTrailColor) ?? { r: 255, g: 0, b: 0 };
-		layers.push(
-			new PathLayer({
-				id: "sv-trail",
-				data: [svTrail],
-				getPath: (d) => d,
-				getColor: [trailRgb.r, trailRgb.g, trailRgb.b],
-				getWidth: 2,
-				widthUnits: "pixels" as const,
-				jointRounded: true,
-				capRounded: true,
-				pickable: false,
-			}),
-		);
+		const line: [number, number, number, number] = [trailRgb.r, trailRgb.g, trailRgb.b, 255];
+		if (svTrail.length >= 2) {
+			layers.push(
+				new PathLayer({
+					id: "sv-trail",
+					data: [svTrail],
+					getPath: (d) => d,
+					getColor: line,
+					getWidth: 2,
+					widthUnits: "pixels" as const,
+					jointRounded: true,
+					capRounded: true,
+					pickable: false,
+				}),
+			);
+		}
 		if (ctx.svTrailPosition) {
-			const [prev, tip] = svTrail.slice(-2);
-			const line: [number, number, number, number] = [trailRgb.r, trailRgb.g, trailRgb.b, 255];
-			if (ctx.markerStyle === "circle") {
-				layers.push(
-					new ScatterplotLayer<[number, number]>({
-						id: "sv-trail-position",
-						data: [tip],
-						getPosition: (d) => d,
-						getRadius: 5,
-						radiusUnits: "pixels" as const,
-						radiusMinPixels: 4,
-						getFillColor: [255, 255, 255, 220],
-						stroked: true,
-						lineWidthUnits: "pixels" as const,
-						getLineWidth: 2,
-						getLineColor: line,
-						pickable: false,
-					}),
-				);
-			} else {
-				const s = MARKER_STYLE[ctx.markerStyle];
-				layers.push(
-					new SDFMarkerLayer<[number, number]>({
-						id: "sv-trail-position-sdf",
-						data: [tip],
-						getPosition: (d) => d,
-						shape: s.shape,
-						radiusPixels: s.radiusPixels * ctx.markerSize,
-						getFillColor: line,
-						getAngle: s.angle
-							? -bearingDeg({ lng: prev[0], lat: prev[1] }, { lng: tip[0], lat: tip[1] })
-							: 0,
-						pickable: false,
-					}),
-				);
-			}
+			const s = MARKER_STYLE[ctx.markerStyle];
+			const outline = 2 * ctx.markerSize;
+			layers.push(
+				new SDFMarkerLayer<[number, number]>({
+					id: "sv-trail-position",
+					data: [svTrail[svTrail.length - 1]],
+					getPosition: (d) => d,
+					shape: s.shape,
+					radiusPixels: Math.max(1, s.radiusPixels * ctx.markerSize - outline),
+					getFillColor: [255, 255, 255, 220],
+					lineWidthPixels: outline,
+					lineColor: line,
+					getAngle: s.angle ? -getTrailHeading() : 0,
+					pickable: false,
+				}),
+			);
 		}
 	}
 
