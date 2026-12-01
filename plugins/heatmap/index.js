@@ -1333,6 +1333,19 @@ async function init() {
     "scene:changed"
   ];
   const unsubs = events.map((e) => MMA.on(e, onChange));
+  unsubs.push(
+    MMA.on("map-plugin:changed", () => {
+      const nextLayers = loadLayers();
+      const nextGradients = loadGradients();
+      if (JSON.stringify(nextLayers) === JSON.stringify(layers) && JSON.stringify(nextGradients) === JSON.stringify(customGradients)) {
+        return;
+      }
+      layers = nextLayers;
+      customGradients = nextGradients;
+      void rebuild();
+      onSettingsChange?.();
+    })
+  );
   return () => {
     unsubs.forEach((u) => u());
     if (overlay) {
