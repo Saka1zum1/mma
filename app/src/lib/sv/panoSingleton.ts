@@ -7,7 +7,8 @@ import { patchOpenSV, setPanoHovered } from "@/lib/sv/opensvPatch";
 import { seenSkipNext } from "@/lib/seen/seen";
 import type { ResolvedPano } from "@/lib/sv/lookup";
 import type { LocationPOV, PanoCapture } from "@/types";
-import { displayZoom, storedZoom, PANO_ZOOM } from "@/lib/sv/constants";
+import { displayZoom, storedZoom, PANO_ZOOM, PANO_PITCH } from "@/lib/sv/constants";
+import { clamp } from "@/types/util";
 
 export let singletonPano: google.maps.StreetViewPanorama | null = null;
 
@@ -46,6 +47,17 @@ export const singletonDiv = (() => {
 	return el;
 })();
 
+/** The viewer snapshots its container once per trigger, so a mid-layout read needs the next frame too. */
+export function retriggerPanoResize(
+	pano: google.maps.StreetViewPanorama | null | undefined,
+): void {
+	if (!pano || !google?.maps) return;
+	google.maps.event.trigger(pano, "resize");
+	requestAnimationFrame(() => {
+		if (google?.maps) google.maps.event.trigger(pano, "resize");
+	});
+}
+
 export function getPanorama(): google.maps.StreetViewPanorama | null {
 	if (singletonPano) return singletonPano;
 	if (!google?.maps) return null;
@@ -56,6 +68,13 @@ export function getPanorama(): google.maps.StreetViewPanorama | null {
 		visible: false,
 	});
 	patchOpenSV(singletonPano);
+	singletonPano.addListener("pov_changed", () => {
+		const pano = singletonPano;
+		if (!pano) return;
+		const pov = pano.getPov();
+		const pitch = clamp(pov.pitch, PANO_PITCH);
+		if (pitch !== pov.pitch) pano.setPov({ heading: pov.heading, pitch });
+	});
 	const root = Object.values(singletonPano).find((v) => v instanceof HTMLElement) as
 		| HTMLElement
 		| undefined;

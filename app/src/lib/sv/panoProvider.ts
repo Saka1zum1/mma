@@ -117,7 +117,9 @@ export function getActivePanoViewport(): HTMLElement | null {
 }
 
 export function resizeActivePanoViewport(): void {
-	activeViewportResize?.();
+	const resize = activeViewportResize;
+	resize?.();
+	requestAnimationFrame(() => resize?.());
 }
 
 export function subscribeActivePanoViewport(cb: () => void): () => void {

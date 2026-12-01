@@ -12,7 +12,8 @@ export const LOCATION_SEARCH_INFLIGHT = 512;
 export const SV_JUMP_RADIUS = 100;
 
 export const PANO_ZOOM = range([-3, 4]);
-export const PANO_PITCH = range([-90, 90]);
+/** One degree short of the pole, so a cursor projected at the nadir stays under the pointer. */
+export const PANO_PITCH = range([-89, 89]);
 
 /** Stored -> live pano zoom: 0 (unset) renders fully zoomed out for the current viewport. */
 export const displayZoom = (stored: number) => (stored === 0 ? PANO_ZOOM.min : stored);

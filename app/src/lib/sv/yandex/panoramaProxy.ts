@@ -115,9 +115,10 @@ export function createYandexPanoramaProxy(
 			};
 		},
 		setPov: (pov: google.maps.StreetViewPov) => {
+			const pitchDeg = Math.min(89, Math.max(-89, Number(pov.pitch ?? 0)));
 			viewer.rotate({
 				yaw: compassToPsvYaw(Number(pov.heading ?? 0), meta.heading),
-				pitch: (Number(pov.pitch ?? 0) * Math.PI) / 180,
+				pitch: (pitchDeg * Math.PI) / 180,
 			});
 			emit("pov_changed");
 		},

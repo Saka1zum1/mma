@@ -59,7 +59,7 @@ async function ensureMinimapHost(
 		});
 	}
 	if (!minimapOverlay) {
-		minimapOverlay = minimapHost.createDeckOverlay();
+		minimapOverlay = minimapHost.createDeckOverlay("base");
 	}
 	return { host: minimapHost, div: minimapDiv, overlay: minimapOverlay };
 }

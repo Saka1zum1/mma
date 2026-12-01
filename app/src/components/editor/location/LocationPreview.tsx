@@ -78,7 +78,7 @@ import {
 	applyViewportLock,
 	getViewportLockInfo,
 } from "@/lib/sv/viewportLock";
-import { resetTrail, pushTrail, clearTrail } from "@/lib/sv/svTrail";
+import { resetTrail, pushTrail, clearTrail, faceTrail } from "@/lib/sv/svTrail";
 import {
 	singletonPano,
 	singletonDiv,
@@ -86,6 +86,7 @@ import {
 	applyResolved,
 	capturePano,
 	capturePov,
+	retriggerPanoResize,
 } from "@/lib/sv/panoSingleton";
 import {
 	findPanoProvider,
@@ -397,7 +398,7 @@ export function LocationPreview() {
 		const pano = getPanorama();
 		if (pano) {
 			pano.setVisible(true);
-			google.maps.event.trigger(pano, "resize");
+			retriggerPanoResize(pano);
 		}
 		return () => {
 			if (container.contains(singletonDiv)) container.removeChild(singletonDiv);
@@ -408,6 +409,8 @@ export function LocationPreview() {
 		if (!location || !panoContainerRef.current) return;
 		let cancelled = false;
 		let statusListener: google.maps.MapsEventListener | null = null;
+		let povListener: google.maps.MapsEventListener | null = null;
+		let headingTimer = 0;
 		let lockListener: google.maps.MapsEventListener | null = null;
 		let session: PanoProviderSession | null = null;
 
@@ -428,7 +431,7 @@ export function LocationPreview() {
 			const host = panoContainerRef.current;
 			const toastHost = fullscreenContainerRef.current ?? host;
 			host.replaceChildren();
-			resetTrail(location.lng, location.lat);
+			resetTrail(location.lng, location.lat, location.heading);
 
 			setActivePanoViewport(null);
 			void provider
@@ -501,12 +504,22 @@ export function LocationPreview() {
 					};
 
 					syncProviderUi();
+					const settleHeading = () => {
+						window.clearTimeout(headingTimer);
+						headingTimer = window.setTimeout(
+							() => faceTrail(pano.getPov().heading ?? 0),
+							200,
+						);
+					};
+					povListener = pano.addListener("pov_changed", settleHeading);
 					statusListener = pano.addListener("status_changed", () => {
 						if (cancelled || pano.getStatus() !== "OK") return;
 						syncProviderUi();
 						const panoId = pano.getPano();
 						const pos = pano.getPosition();
 						if (!panoId || !pos) return;
+						window.clearTimeout(headingTimer);
+						faceTrail(pano.getPov().heading ?? 0);
 						pushTrail(pos.lng(), pos.lat());
 						const activeForSeen = getMapState().activeLocation;
 						const geo = getGeoResult();
@@ -545,6 +558,12 @@ export function LocationPreview() {
 			return () => {
 				cancelled = true;
 				clearTrail();
+				window.clearTimeout(headingTimer);
+				try {
+					povListener?.remove();
+				} catch {
+					/* ignore */
+				}
 				if (statusListener) {
 					try {
 						statusListener.remove();
@@ -589,6 +608,8 @@ export function LocationPreview() {
 					};
 				});
 				if (pos) {
+					window.clearTimeout(headingTimer);
+					faceTrail(pano.getPov().heading ?? 0);
 					pushTrail(pos.lng(), pos.lat());
 					const activeForSeen = getMapState().activeLocation;
 					const geo = getGeoResult();
@@ -612,16 +633,20 @@ export function LocationPreview() {
 			lockListener = pano.addListener("pano_changed", () => {
 				applyViewportLock(pano);
 			});
+			povListener = pano.addListener("pov_changed", () => {
+				window.clearTimeout(headingTimer);
+				headingTimer = window.setTimeout(() => faceTrail(pano.getPov().heading ?? 0), 200);
+			});
 
 			sendHideCar(!getSettings().showCar);
 			setCurrentPano(null);
 			setPanoDates([]);
-			resetTrail(location.lng, location.lat);
+			resetTrail(location.lng, location.lat, location.heading);
 
 			const result = await resolvePano(location);
 			if (cancelled) return;
 			applyResolved(pano, result, location);
-			google.maps.event.trigger(pano, "resize");
+			retriggerPanoResize(pano);
 			if (result.isFallback) {
 				const root = Object.values(pano).find((v) => v instanceof HTMLElement) as
 					| HTMLElement
@@ -640,6 +665,8 @@ export function LocationPreview() {
 		return () => {
 			cancelled = true;
 			clearTrail();
+			window.clearTimeout(headingTimer);
+			if (povListener) google?.maps?.event?.removeListener(povListener);
 			if (statusListener) google?.maps?.event?.removeListener(statusListener);
 			if (lockListener) google?.maps?.event?.removeListener(lockListener);
 			if (singletonPano) seenFlush(() => capturePov(singletonPano));
@@ -1045,7 +1072,7 @@ export function LocationPreview() {
 		if (!singletonPano || !google) return;
 		const result = await resolvePano(loc);
 		applyResolved(singletonPano, result, loc);
-		google.maps.event.trigger(singletonPano, "resize");
+		retriggerPanoResize(singletonPano);
 		updateLocations([{ id: loc.id, patch: { flags: loc.flags & ~LocationFlag.LoadAsPanoId } }]);
 	}, [providerSession]);
 
@@ -1059,7 +1086,7 @@ export function LocationPreview() {
 		if (!el) return;
 		const resize = () => {
 			if (activeProvider) resizeActivePanoViewport();
-			else if (singletonPano && google?.maps) google.maps.event.trigger(singletonPano, "resize");
+			else retriggerPanoResize(singletonPano);
 		};
 		const obs = new ResizeObserver(resize);
 		obs.observe(el);
@@ -1067,7 +1094,7 @@ export function LocationPreview() {
 	}, [chipMode, activeProvider?.id, altViewportEpoch]);
 
 	useEffect(() => {
-		if (singletonPano && google?.maps) google.maps.event.trigger(singletonPano, "resize");
+		retriggerPanoResize(singletonPano);
 	}, [appSettings.previewAspectRatio]);
 
 	useEffect(() => {
@@ -1077,9 +1104,7 @@ export function LocationPreview() {
 		let timer: ReturnType<typeof setTimeout>;
 		const obs = new ResizeObserver(() => {
 			clearTimeout(timer);
-			timer = setTimeout(() => {
-				if (singletonPano && google?.maps) google.maps.event.trigger(singletonPano, "resize");
-			}, 150);
+			timer = setTimeout(() => retriggerPanoResize(singletonPano), 150);
 		});
 		obs.observe(el);
 		return () => {

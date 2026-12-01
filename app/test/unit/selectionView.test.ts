@@ -36,9 +36,10 @@ describe("selection view patch", () => {
 
 	it("rejects pitch and zoom outside the panorama range", () => {
 		expect(selectionViewPatch({ ...blank, pitch: "91" })).toEqual({ ok: false, reason: "pitch" });
-		expect(selectionViewPatch({ ...blank, pitch: "-90" })).toEqual({
+		expect(selectionViewPatch({ ...blank, pitch: "-90" })).toEqual({ ok: false, reason: "pitch" });
+		expect(selectionViewPatch({ ...blank, pitch: "-89" })).toEqual({
 			ok: true,
-			patch: { pitch: -90 },
+			patch: { pitch: -89 },
 		});
 		expect(selectionViewPatch({ ...blank, zoom: "5" })).toEqual({ ok: false, reason: "zoom" });
 		expect(selectionViewPatch({ ...blank, zoom: "-3" })).toEqual({

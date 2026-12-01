@@ -238,9 +238,10 @@ export function createLookAroundPanoramaProxy(
 			};
 		},
 		setPov: (pov: google.maps.StreetViewPov) => {
+			const pitchDeg = Math.min(89, Math.max(-89, pov.pitch ?? 0));
 			viewer.rotate({
 				yaw: (pov.heading ?? 0) * DEG2RAD,
-				pitch: (pov.pitch ?? 0) * DEG2RAD,
+				pitch: pitchDeg * DEG2RAD,
 			});
 			emit("pov_changed");
 		},

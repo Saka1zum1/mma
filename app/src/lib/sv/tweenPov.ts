@@ -1,3 +1,5 @@
+import { PANO_PITCH } from "@/lib/sv/constants";
+
 const TWEEN_DURATION = 160;
 
 /** Smallest turn from `heading` to north, in `[0, 180]`. */
@@ -11,7 +13,7 @@ export function pointNorthFrame(
 	heading: number,
 	pitch: number,
 ): { heading: number; pitch: number; lookDown: boolean } {
-	if (degreesFromNorth(heading) < 2) return { heading: 0, pitch: -90, lookDown: true };
+	if (degreesFromNorth(heading) < 2) return { heading: 0, pitch: PANO_PITCH.min, lookDown: true };
 	return { heading: 0, pitch, lookDown: false };
 }
 

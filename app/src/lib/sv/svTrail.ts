@@ -1,9 +1,22 @@
 import { emit as emitEvent } from "@/lib/events";
 
 let trail: [number, number][] = [];
+let facing = 0;
 
-export function resetTrail(lng: number, lat: number) {
+export function resetTrail(lng: number, lat: number, heading = 0) {
 	trail = [[lng, lat]];
+	facing = heading;
+	emitEvent("trail:changed");
+}
+
+/** The heading the viewer settled on at the trail's tip. */
+export function getTrailHeading(): number {
+	return facing;
+}
+
+export function faceTrail(heading: number) {
+	if (facing === heading) return;
+	facing = heading;
 	emitEvent("trail:changed");
 }
 
