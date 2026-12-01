@@ -3,6 +3,8 @@ import type { Tag } from "@/bindings.gen";
 import type { TagSortMode } from "@/types";
 import { cmd } from "@/lib/commands";
 import { colorForName } from "@/lib/util/color";
+import { t } from "@/lib/i18n";
+import { toast } from "@/lib/util/toast";
 
 /** Base URL for a Tauri custom URI scheme. Windows WebView2 uses http://<scheme>.localhost/. */
 export function schemeBase(scheme: string): string {
@@ -116,6 +118,7 @@ export function downloadBlob(blob: Blob | string, fileName: string) {
   if (typeof blob !== "string") {
     URL.revokeObjectURL(url);
   }
+  if (!isWeb()) toast(t("Downloaded {file}", { file: fileName }));
 }
 
 /** Copy an image Blob to the clipboard. False when the platform refuses it. */

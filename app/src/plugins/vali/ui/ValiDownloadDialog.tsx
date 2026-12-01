@@ -10,6 +10,7 @@ import { SwitchRow } from "@/components/primitives/SwitchRow";
 import { countryName, fmt, formatBytes } from "@/lib/util/format";
 import { msg, t } from "@/lib/i18n";
 import { log } from "@/lib/util/log";
+import { toast } from "@/lib/util/toast";
 import { search } from "@/lib/search";
 
 /** One `--country` argument. `code: null` is "every country", which is deliberately not the
@@ -141,13 +142,14 @@ export function ValiDownloadDialog({
 		setError(null);
 		filesRef.current = 0;
 		onRunningChange(true);
-		const unlisten = await events.valiProgress.listen((e) =>
+		const unlisten = await events.valiProgress.listen((e) => {
+			if (e.payload.kind === "fileDownloaded") toast(t("Downloaded {file}", { file: e.payload.name }));
 			setProgress((p) => {
 				const next = downloadProgress(p, e.payload);
 				filesRef.current = next?.filesTotal ?? 0;
 				return next;
-			}),
-		);
+			});
+		});
 		try {
 			await download();
 			// Nothing is emitted when every local timestamp already matches the remote one.
