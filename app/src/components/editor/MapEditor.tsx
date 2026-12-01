@@ -299,7 +299,9 @@ export function MapEditor() {
 		() => {
 			exitFullscreenMap();
 		},
-		{ bubble: true },
+		// Only claim the key while there is a fullscreen map to exit; otherwise the
+		// in-progress polygon or measure path would never see it.
+		{ bubble: true, enabled: () => getSettings().fullscreenMap },
 	);
 	useHotkey(
 		useBinding("locationDelete"),

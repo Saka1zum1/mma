@@ -209,6 +209,9 @@ export function useHotkey(
 		bubble?: boolean;
 		ignoreAlt?: boolean;
 		ignoreShift?: boolean;
+		/** Checked before the key is claimed, so a temporarily inactive binding lets the
+		 *  event fall through to lower-priority handlers. */
+		enabled?: () => boolean;
 	} = {},
 ) {
 	const parsed = useMemo(() => parseHotkey(hotkey), [hotkey]);
@@ -222,6 +225,7 @@ export function useHotkey(
 				alt.length === 1 &&
 				matchesKey(e, alt[0], { ignoreAlt: options.ignoreAlt, ignoreShift: options.ignoreShift })
 			) {
+				if (options.enabled && !options.enabled()) return;
 				if (editable && !firesInEditable(alt[0])) return;
 				e.preventDefault();
 				callback(e);

@@ -10,6 +10,7 @@ import { clamp } from "@/types/util";
 import type { LatLng } from "@/types";
 import type { PolygonGeometry } from "@/bindings.gen";
 import { getMapState, removeSelections, replacePolygonSelection } from "@/store/useMapStore";
+import { isEditableElement } from "@/lib/hooks/useHotkey";
 import { subscribe } from "@/lib/events";
 import { t } from "@/lib/i18n";
 
@@ -184,7 +185,8 @@ export function PolygonTools({
 		};
 	}, [host, mode, freehandPathRef]);
 
-	// Click-vertex polygon (click the first vertex or double-click to close, Escape cancels).
+	// Click-vertex polygon (click the first vertex or double-click to close, Backspace
+	// removes the last point, Escape cancels).
 	useEffect(() => {
 		if (!host || mode !== "polygon") return;
 
@@ -296,7 +298,8 @@ export function PolygonTools({
 		};
 
 		const onVertexDown = (e: MouseEvent) => {
-			if (e.button !== 0 || points.length > 0) return;
+			// A double-click's second press lands on the vertex its first press placed.
+			if (e.button !== 0 || e.detail >= 2 || points.length > 0) return;
 			const rect = host.container.getBoundingClientRect();
 			const ll = host.containerPxToLatLng(e.clientX - rect.left, e.clientY - rect.top);
 			if (!ll) return;
@@ -390,6 +393,19 @@ export function PolygonTools({
 		};
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") finish(false);
+			if (
+				e.key === "Backspace" &&
+				!e.ctrlKey &&
+				!e.metaKey &&
+				!e.altKey &&
+				!isEditableElement(e.target)
+			) {
+				e.preventDefault();
+				if (points.length === 0) return;
+				points.pop();
+				cursor = points.at(-1) ?? null;
+				preview();
+			}
 		};
 		host.setDoubleClickZoom(false);
 		host.container.addEventListener("mousedown", onDown, true);

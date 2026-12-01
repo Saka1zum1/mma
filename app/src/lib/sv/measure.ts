@@ -6,6 +6,7 @@ import { latLngToWorld } from "@/lib/geo/mercator";
 import { distMeters } from "@/lib/geo/geo";
 import { formatDistance } from "@/lib/geo/scoring";
 import { emit as emitEvent, useEventValue } from "@/lib/events";
+import { isEditableElement } from "@/lib/hooks/useHotkey";
 
 // --- Measure tool state ---
 
@@ -197,9 +198,17 @@ export function useMeasureInteraction(host: MapHost | null) {
 		// Bubble phase: an Escape aimed at something above us (dialogs preventDefault in
 		// capture, open inputs stopPropagation) must not also discard the measurement.
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key !== "Escape" || e.defaultPrevented) return;
-			e.preventDefault();
-			endMeasure();
+			if (e.defaultPrevented || isEditableElement(e.target)) return;
+			if (e.key === "Escape") {
+				e.preventDefault();
+				endMeasure();
+				return;
+			}
+			if (e.key === "Backspace" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+				e.preventDefault();
+				if (mState.points.length <= 1) endMeasure();
+				else removeMeasureNode(mState.points.length - 1);
+			}
 		};
 
 		const ac = new AbortController();
