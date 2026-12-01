@@ -39,6 +39,8 @@ const EVENT_DEFS = {
 	"map:open-failed": event<string>(),
 	"map:close": event<void>(),
 	"store:changed": event<void>(),
+	/** A plugin's data on the open map changed, including a write not yet saved. */
+	"map-plugin:changed": event<void>(),
 	"render:delta": event<RenderDelta>(),
 	"render:selection": event<SelectionBitmaskPayload>(),
 	"map-list:changed": event<void>(),

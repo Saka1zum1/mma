@@ -500,6 +500,20 @@ async function patchMapMeta(id: string, patch: MapMetaPatch) {
 	await invalidateMapList();
 }
 
+/** Apply another window's plugin data onto the open map without writing it again. */
+export function adoptMapPluginData(pluginId: string, data: Record<string, unknown>) {
+	if (!state.map) return;
+	const meta = {
+		...state.map.meta,
+		settings: {
+			...state.map.meta.settings,
+			pluginData: { ...state.map.meta.settings.pluginData, [pluginId]: data },
+		},
+	};
+	setState({ map: { ...state.map, meta } });
+	emitEvent("map-plugin:changed");
+}
+
 export function renameMap(id: string, name: string) {
 	return patchMapMeta(id, { name });
 }

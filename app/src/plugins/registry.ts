@@ -6,7 +6,9 @@ import { cmd } from "@/lib/commands";
 import { log } from "@/lib/util/log";
 import type { PluginManifest } from "@/bindings.gen";
 import { getLocal, setLocal } from "@/lib/hooks/useLocalStorage";
-import { getMapState, updateMapMeta } from "@/store/useMapStore";
+import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { adoptMapPluginData, getMapState, updateMapMeta } from "@/store/useMapStore";
 import { toast } from "@/lib/util/toast";
 import { t } from "@/lib/i18n";
 import devRegistry from "../../../plugins/registry.json";
@@ -297,24 +299,65 @@ export interface MapPluginStorage {
 
 let mapPluginWrite: Promise<unknown> = Promise.resolve();
 
+/** Writes this window has applied locally and not yet replaced by a newer one. */
+const pendingPluginData = new Map<string, Record<string, unknown>>();
+
+const PLUGIN_WINDOW = (() => {
+	try {
+		return getCurrentWindow().label;
+	} catch {
+		return "web";
+	}
+})();
+
+type PluginDataMessage = {
+	mapId: string;
+	pluginId: string;
+	data: Record<string, unknown>;
+	from: string;
+};
+
+void listen<PluginDataMessage>("plugin-data", (event) => {
+	const msg = event.payload;
+	if (msg.from === PLUGIN_WINDOW || msg.mapId !== getMapState().mapId) return;
+	if (pendingPluginData.has(msg.pluginId)) return;
+	adoptMapPluginData(msg.pluginId, msg.data);
+}).catch(() => {});
+
 function requireOpenMapSettings() {
 	const map = getMapState().map;
 	if (!map) throw new Error("No map is open");
 	return map.meta.settings;
 }
 
+function readMapPluginData(id: string): Record<string, unknown> {
+	return pendingPluginData.get(id) ?? requireOpenMapSettings().pluginData?.[id] ?? {};
+}
+
 function updateMapPluginStore(
 	id: string,
 	mutate: (data: Record<string, unknown>) => void,
 ): Promise<void> {
+	const next = { ...readMapPluginData(id) };
+	mutate(next);
+	pendingPluginData.set(id, next);
+	emitEvent("map-plugin:changed");
+	const mapId = getMapState().mapId;
 	const run = mapPluginWrite.then(async () => {
+		const latest = pendingPluginData.get(id) ?? next;
 		const settings = requireOpenMapSettings();
-		const data = { ...(settings.pluginData?.[id] ?? {}) };
-		mutate(data);
-		const pluginData = { ...settings.pluginData };
-		if (Object.keys(data).length > 0) pluginData[id] = data;
-		else delete pluginData[id];
+		const pluginData = { ...settings.pluginData, [id]: latest };
+		if (Object.keys(latest).length === 0) delete pluginData[id];
 		await updateMapMeta({ settings: { ...settings, pluginData } });
+		if (pendingPluginData.get(id) === latest) pendingPluginData.delete(id);
+		if (mapId) {
+			void tauriEmit("plugin-data", {
+				mapId,
+				pluginId: id,
+				data: latest,
+				from: PLUGIN_WINDOW,
+			});
+		}
 	});
 	mapPluginWrite = run.then(
 		() => undefined,
@@ -328,7 +371,7 @@ function updateMapPluginStore(
 export function mapStorage(id: string): MapPluginStorage {
 	return {
 		get<T = unknown>(key: string, fallback?: T): T {
-			const data = requireOpenMapSettings().pluginData?.[id] ?? {};
+			const data = readMapPluginData(id);
 			return (key in data ? data[key] : fallback) as T;
 		},
 		set: (key, value) =>
@@ -339,7 +382,7 @@ export function mapStorage(id: string): MapPluginStorage {
 			updateMapPluginStore(id, (data) => {
 				delete data[key];
 			}),
-		keys: () => Object.keys(requireOpenMapSettings().pluginData?.[id] ?? {}),
+		keys: () => Object.keys(readMapPluginData(id)),
 	};
 }
 

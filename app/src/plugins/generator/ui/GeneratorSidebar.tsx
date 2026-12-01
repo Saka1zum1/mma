@@ -6,6 +6,7 @@ import { SettingsPanel } from "./SettingsPanel";
 import { google } from "@/lib/sv/opensv";
 import { getActiveSelections, useMapState } from "@/store/useMapStore";
 import { usePluginEvent } from "@/plugins/pluginEvents";
+import { subscribe } from "@/lib/events";
 import type { Selection } from "@/bindings.gen";
 import { mapStorage } from "@/plugins/registry";
 import { readGeneratorPreset, writeGeneratorPreset } from "../presetFile";
@@ -375,6 +376,15 @@ export function GeneratorSidebar({ onClose }: { onClose: () => void }) {
 		setGeneratorSidebarOpen(true);
 		return () => setGeneratorSidebarOpen(false);
 	}, []);
+
+	useEffect(
+		() =>
+			subscribe("map-plugin:changed", () => {
+				setSettings(loadSettings());
+				setTagName(genStore.get<string>("tagName", ""));
+			}),
+		[],
+	);
 
 	const updateSettings = useCallback((patch: Partial<GeneratorSettings>) => {
 		setSettings((prev) => {
