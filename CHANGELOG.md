@@ -1,3 +1,11 @@
+## v0.13.4 - 2026-12-02
+- **LocalGuessr** play UI is rebuilt: classic or endless rounds, timers, streaks, Learnable Meta clues, and a richer sidebar. Past games open a summary or start again with the same rules; stats cover country, provider, mode, and score trend. Guess pins can use a custom avatar image URL. Streaks can reverse-geocode with **Local** or **Nominatim**
+- **Escape** cancels a polygon or measurement in progress; **Backspace** removes the last point. Looking straight down in Street View no longer drifts the cursor, and the panorama fills its panel again after the layout changes
+- The map uses far less GPU while idle. Walk markers can show as an outlined marker. Plugin overlays keep a stable draw order over editor markers
+- **Heatmap** and **map generator** settings follow changes made in another window on the same map
+- Downloads toast the **saved filename**, including Vali coverage downloads
+- Alternative Street View providers (Baidu, Tencent, Yandex, Apple Look Around) remain fully supported
+
 ## v0.13.1 - 2026-10-26
 - **Street View** keeps a **pinned panorama** when a lookup fails, **validates locations at the pin**, and **cancels tile downloads** when you stop the job. Pointing north keeps pitch, trail geocode stays put while you walk links, and enrichment can fold into the same undo step as a save
 - **Import** preview lists tags with checkboxes so you choose which file tags to bring in
