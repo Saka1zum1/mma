@@ -1,0 +1,211 @@
+.sv-compare {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	pointer-events: none;
+}
+
+.sv-compare__canvas-host,
+.sv-compare__canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.sv-compare__hud {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.sv-compare__bar {
+	position: absolute;
+	left: 50%;
+	bottom: 14px;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	pointer-events: auto;
+	z-index: 2;
+}
+
+.sv-compare__btn,
+.sv-compare__date,
+.sv-compare__close {
+	border: 0;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.72);
+	color: #fff;
+	font: 12px/1.2 inherit;
+	padding: 6px 10px;
+	cursor: pointer;
+}
+
+.sv-compare__btn.is-active {
+	background: rgba(255, 255, 255, 0.92);
+	color: #111;
+}
+
+.sv-compare__dates {
+	position: absolute;
+	top: 12px;
+	left: 0;
+	right: 0;
+	display: flex;
+	pointer-events: none;
+	z-index: 2;
+}
+
+.sv-compare__side {
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+	min-width: 0;
+}
+
+.sv-compare__picker {
+	position: relative;
+	pointer-events: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	max-width: calc(100% - 16px);
+}
+
+.sv-compare__date {
+	min-width: 108px;
+	text-align: center;
+}
+
+.sv-compare__menu {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
+	min-width: 100%;
+	max-height: 220px;
+	overflow: auto;
+	background: rgba(0, 0, 0, 0.86);
+	border-radius: 0 0 4px 4px;
+	padding: 4px 0;
+	z-index: 3;
+}
+
+.sv-compare__menu button {
+	display: block;
+	width: 100%;
+	text-align: center;
+	border: 0;
+	background: transparent;
+	color: #fff;
+	padding: 5px 8px;
+	cursor: pointer;
+}
+
+.sv-compare__menu button.is-active {
+	background: rgba(255, 255, 255, 0.16);
+}
+
+.sv-compare__slider,
+.sv-compare__divider {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 18px;
+	margin-left: -9px;
+	z-index: 1;
+}
+
+.sv-compare__slider {
+	pointer-events: auto;
+	cursor: ew-resize;
+}
+
+.sv-compare__divider {
+	left: 50%;
+	pointer-events: none;
+}
+
+.sv-compare__slider::before,
+.sv-compare__divider::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 8px;
+	width: 2px;
+	background: #fff;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.sv-compare__status {
+	position: absolute;
+	left: 50%;
+	bottom: 52px;
+	transform: translateX(-50%);
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.7);
+	color: #fff;
+	font-size: 12px;
+	pointer-events: none;
+}
+
+.sv-compare__entry {
+	position: absolute;
+	top: 10px;
+	right: 112px;
+	z-index: 4;
+	pointer-events: auto;
+}
+
+.location-preview__panorama.is-fullscreen .sv-compare__entry {
+	right: 112px;
+}
+
+/* Compare mode keeps fullscreen + geocode; other native pano chrome steps aside. */
+.location-preview__panorama.is-comparing .pano-embed-controls > *:not([data-position="top-right"]),
+.location-preview__panorama.is-comparing .compass-tape,
+.location-preview__panorama.is-comparing .viewport-lock-badge,
+.location-preview__panorama.is-comparing .fullscreen-minimap,
+.location-preview__panorama.is-comparing .fullscreen-bottom-tray,
+.location-preview__panorama.is-comparing .fullscreen-date-picker {
+	visibility: hidden;
+}
+
+.location-preview__panorama.is-comparing
+	.pano-embed-controls
+	.embed-controls__control[data-position="top-right"]
+	.map-control:not(.pano-fullscreen-control) {
+	visibility: hidden;
+}
+
+.location-preview__panorama.is-fullscreen.is-comparing .sv-compare__bar {
+	bottom: 36px;
+}
+
+.location-preview__panorama.is-fullscreen.is-comparing .sv-compare__status {
+	bottom: 74px;
+}
+
+/* Toggle pano UI hides every compare chrome piece except the divider. */
+.location-preview__panorama.hide-pano-ui .sv-compare__dates,
+.location-preview__panorama.hide-pano-ui .sv-compare__bar,
+.location-preview__panorama.hide-pano-ui .sv-compare__status,
+.location-preview__panorama.hide-pano-ui .sv-compare__entry {
+	visibility: hidden;
+}
+
+.fullscreen-mini-location.is-comparing .sv-compare__dates {
+	top: 8px;
+}
+
+.fullscreen-mini-location.hide-pano-ui .sv-compare__dates,
+.fullscreen-mini-location.hide-pano-ui .sv-compare__bar,
+.fullscreen-mini-location.hide-pano-ui .sv-compare__status,
+.fullscreen-mini-location.hide-pano-ui .sv-compare__entry {
+	visibility: hidden;
+}

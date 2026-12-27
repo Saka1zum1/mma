@@ -59,7 +59,6 @@ interface PegmanSession {
 	host: MapHost;
 	coverageVisible: boolean;
 	measuring: boolean;
-	showPreviews: boolean;
 	onToggleCoverage: () => void;
 	onShowCoverage: () => void;
 	onRestoreCoverage: (visible: boolean) => void;
@@ -74,7 +73,6 @@ export function PegmanControl({
 	onShowCoverage,
 	onRestoreCoverage,
 	measuring,
-	showPreviews,
 }: {
 	host: MapHost;
 	coverageVisible: boolean;
@@ -82,7 +80,6 @@ export function PegmanControl({
 	onShowCoverage: () => void;
 	onRestoreCoverage: (visible: boolean) => void;
 	measuring: boolean;
-	showPreviews: boolean;
 }) {
 	const enabled = useSetting("showPegman");
 	const skin = useSetting("pegmanStyle");
@@ -108,7 +105,6 @@ export function PegmanControl({
 		host,
 		coverageVisible,
 		measuring,
-		showPreviews,
 		onToggleCoverage,
 		onShowCoverage,
 		onRestoreCoverage,
@@ -118,7 +114,6 @@ export function PegmanControl({
 	session.current.host = host;
 	session.current.coverageVisible = coverageVisible;
 	session.current.measuring = measuring;
-	session.current.showPreviews = showPreviews;
 	session.current.onToggleCoverage = onToggleCoverage;
 	session.current.onShowCoverage = onShowCoverage;
 	session.current.onRestoreCoverage = onRestoreCoverage;
@@ -327,7 +322,7 @@ export function PegmanControl({
 
 		const showHover = async () => {
 			const point = s.hoverPoint;
-			if (!point || !s.coverageVisible || !s.showPreviews) return;
+			if (!point || !s.coverageVisible) return;
 			const seq = ++s.hoverToken;
 			const dropPoint = point.fromDrag ? currentHaloDrop(point.x, point.y) : point;
 			const ll = clientPointToLatLng(s.host, dropPoint.x, dropPoint.y);
@@ -365,7 +360,7 @@ export function PegmanControl({
 		};
 
 		const scheduleHover = (clientX: number, clientY: number, fromDrag: boolean) => {
-			if (!s.coverageVisible || !s.showPreviews) {
+			if (!s.coverageVisible) {
 				hideHover(true);
 				return;
 			}
@@ -702,10 +697,6 @@ export function PegmanControl({
 	useEffect(() => {
 		session.current.syncRunway?.();
 	}, [coverageVisible]);
-
-	useEffect(() => {
-		if (!showPreviews) session.current.hover?.classList.remove("is-visible", "is-loading");
-	}, [showPreviews]);
 
 	useEffect(() => {
 		void session.current.applySkin?.();

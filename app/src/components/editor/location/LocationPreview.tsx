@@ -7,6 +7,7 @@ import {
 	useState,
 	useCallback,
 	useEffectEvent,
+	useSyncExternalStore,
 } from "react";
 import {
 	LocationFlag,
@@ -65,11 +66,13 @@ import {
 	showToast,
 } from "@/lib/sv/lookup";
 import { isOfficialPano } from "@/lib/sv/panoId";
+import { getCompareSnapshot, subscribeCompare } from "@/lib/sv/compare/session";
 import { enrich, type EnrichLanding } from "@/lib/sv/enrich";
 import { FullscreenMiniMap } from "@/components/editor/location/FullscreenMiniMap";
 import { FullscreenMiniLocationPreview } from "@/components/editor/location/FullscreenMiniLocationPreview";
 import { FullscreenTagBar } from "@/components/editor/location/FullscreenTagBar";
 import { PanoControls, CrosshairOverlay, sendHideCar } from "./PanoControls";
+import { CompareHost } from "@/plugins/svCompare/CompareHost";
 import { seenPanoChanged, seenFlush, seenUpdateGeo } from "@/lib/seen/seen";
 import { useReverseGeocode, type GeoDisplay } from "@/components/editor/location/useReverseGeocode";
 import { usePanoViewer, setPanoAltitude } from "./PanoViewerContext";
@@ -330,6 +333,12 @@ export function LocationPreview() {
 		if (geoResult) seenUpdateGeo(geoResult);
 	}, [geoResult]);
 	const appSettings = useSettings();
+	const compareSnap = useSyncExternalStore(
+		subscribeCompare,
+		getCompareSnapshot,
+		getCompareSnapshot,
+	);
+	const comparing = compareSnap.on || compareSnap.exiting;
 	const chipMode = appSettings.fullscreenMap && appSettings.showFullscreenMiniLocationPreview;
 	const bottomTrayRef = useRef<HTMLDivElement>(null);
 	// Written straight to the CSS var, not through state: the tray animates its height, so
@@ -1131,6 +1140,7 @@ export function LocationPreview() {
 				<ReviewBar />
 				<FullscreenMiniLocationPreview>
 					<div ref={panoContainerRef} className="fullscreen-mini-location__pano" />
+					<CompareHost />
 				</FullscreenMiniLocationPreview>
 			</>
 		);
@@ -1143,7 +1153,7 @@ export function LocationPreview() {
 				className={`location-preview${appSettings.previewAspectRatio === "free" ? " free-resize" : ""}`}
 			>
 				<div
-					className={`location-preview__panorama${isFullscreen ? " is-fullscreen" : ""}${appSettings.hidePanoUI ? " hide-pano-ui" : ""}`}
+					className={`location-preview__panorama${isFullscreen ? " is-fullscreen" : ""}${appSettings.hidePanoUI ? " hide-pano-ui" : ""}${comparing ? " is-comparing" : ""}`}
 					ref={fullscreenContainerRef}
 					style={
 						isFullscreen
@@ -1158,6 +1168,7 @@ export function LocationPreview() {
 						{appSettings.defaultMovementMode === "nmpz" && (
 							<div className="location-preview__nmpz-shield" />
 						)}
+						<CompareHost />
 					</div>
 					{panoReady && effectivePano && (
 						<PanoControls

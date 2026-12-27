@@ -495,7 +495,6 @@ export function MapEmbed({
 							host={host}
 							coverageVisible={svLayerOpacity(prefs) > 0}
 							measuring={isMeasuring}
-							showPreviews={showPreviews}
 						onToggleCoverage={() => {
 							// Pegman toggle: direct visibility switch, never touches opacityToggleMode.
 							// When turning on, always restore opacity to 1 so coverage is fully visible.

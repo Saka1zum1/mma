@@ -49,7 +49,9 @@ function paintSprite(node: HTMLDivElement, url: string, frame: number) {
  */
 export function MinimapPegman({ host }: { host: MapHost }) {
 	const enabled = useSetting("showPegman");
+	const hidePanoUI = useSetting("hidePanoUI");
 	const skin = useSetting("pegmanStyle");
+	const active = enabled && !hidePanoUI;
 	const { lat, lng } = usePanoViewer();
 	const poseRef = useRef({ lat, lng });
 	poseRef.current = { lat, lng };
@@ -60,7 +62,7 @@ export function MinimapPegman({ host }: { host: MapHost }) {
 	}, [lat, lng]);
 
 	useEffect(() => {
-		if (!enabled) return;
+		if (!active) return;
 
 		const node = document.createElement("div");
 		node.className = "minimap-pegman";
@@ -167,7 +169,7 @@ export function MinimapPegman({ host }: { host: MapHost }) {
 			node.remove();
 			if (!prevPosition) container.style.position = "";
 		};
-	}, [enabled, host, skin]);
+	}, [active, host, skin]);
 
 	return null;
 }

@@ -907,7 +907,7 @@ export const PanoControls = memo(function PanoControls({
 						</div>
 					)}
 					{vis.showFullscreenButton && (
-						<div className="map-control map-control--button">
+						<div className="map-control map-control--button pano-fullscreen-control">
 							<Tooltip
 								content={t("Toggle fullscreen ({key})", { key: fullscreenKey.toUpperCase() })}
 								side="bottom"

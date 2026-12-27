@@ -6168,6 +6168,10 @@ body {
 .location-preview__panorama.hide-pano-ui .fullscreen-geocode {
 	visibility: hidden !important;
 }
+.location-preview__panorama.hide-pano-ui .minimap-pegman {
+	visibility: hidden !important;
+	pointer-events: none !important;
+}
 
 .fullscreen-geocode {
 	position: absolute;
