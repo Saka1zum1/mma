@@ -297,16 +297,15 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 								value={template}
 								onChange={(e) => setTemplate(e.target.value)}
 								placeholder={DEFAULT_TEMPLATE}
-								title={t("{value} is the projected value, {field} the field label. A / makes a folder.")}
+								title={t(
+									"{value} is the projected value, {field} the field label. A / makes a folder.",
+								)}
 							/>
 						</label>
 					)}
 					{field && (
 						<label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-							<Checkbox
-								checked={tagMissing}
-								onChange={(e) => setTagMissing(e.target.checked)}
-							/>
+							<Checkbox checked={tagMissing} onChange={(e) => setTagMissing(e.target.checked)} />
 							{t("Tag locations with no value as “{name}”", { name: missingName })}
 						</label>
 					)}
@@ -339,7 +338,11 @@ function FieldCoverageBar({ ratio }: { ratio: number }) {
 	const pct = complete ? 100 : Math.min(99, Math.round(Math.max(ratio, 0) * 100));
 	return (
 		<span
-			className={clsx("coverage-bar", "coverage-bar--wide", !complete && "coverage-bar--incomplete")}
+			className={clsx(
+				"coverage-bar",
+				"coverage-bar--wide",
+				!complete && "coverage-bar--incomplete",
+			)}
 			title={t("{pct}% of locations", { pct })}
 		>
 			<span className="coverage-bar__track">

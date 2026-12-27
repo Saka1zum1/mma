@@ -1,7 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import { memo, useEffect, useRef, useState, useCallback } from "react";
 import { hasLoadAsPanoId, LocationFlag } from "@/types";
-import { PANO_ZOOM, SV_JUMP_RADIUS, displayZoom, zoomInStep, zoomOutStep } from "@/lib/sv/constants";
+import {
+	PANO_ZOOM,
+	SV_JUMP_RADIUS,
+	displayZoom,
+	zoomInStep,
+	zoomOutStep,
+} from "@/lib/sv/constants";
 import { google } from "@/lib/sv/opensv";
 import { lookupStreetView } from "@/lib/sv/lookup";
 import { shortenMapsUrl, mapsPanoUrl, fovForZoom, appendLinkTags } from "@/lib/sv/mapsLink";
@@ -345,11 +351,17 @@ export function CompassControl({
 			<div className="map-control map-control--transparent">
 				<div className="compass-control" ref={controlRef}>
 					{disablePointNorth ? (
-						<div className="compass-control__button compass-control__button--disabled" aria-hidden="true">
+						<div
+							className="compass-control__button compass-control__button--disabled"
+							aria-hidden="true"
+						>
 							<Compass panorama={panorama} />
 						</div>
 					) : (
-						<Tooltip content={t("Click to point north (N). Ctrl+click to cycle through linked panoramas.")} side="right">
+						<Tooltip
+							content={t("Click to point north (N). Ctrl+click to cycle through linked panoramas.")}
+							side="right"
+						>
 							<button
 								className="compass-control__button"
 								onClick={pointNorth}
@@ -361,15 +373,17 @@ export function CompassControl({
 					)}
 					{!disableLinks &&
 						links.map((link) => (
-						<button
-							key={link.pano}
-							className="compass-control__link"
-							data-heading={(link.heading ?? 0).toFixed(2)}
-							style={{ "--heading": `${(link.heading ?? 0).toFixed(2)}deg` } as React.CSSProperties}
-							onClick={() => navigateToLink(link.heading ?? 0)}
-						>
-							<Icon path={mdiChevronUp} />
-						</button>
+							<button
+								key={link.pano}
+								className="compass-control__link"
+								data-heading={(link.heading ?? 0).toFixed(2)}
+								style={
+									{ "--heading": `${(link.heading ?? 0).toFixed(2)}deg` } as React.CSSProperties
+								}
+								onClick={() => navigateToLink(link.heading ?? 0)}
+							>
+								<Icon path={mdiChevronUp} />
+							</button>
 						))}
 				</div>
 			</div>
@@ -438,8 +452,8 @@ function ReturnToSpawnControl({
 		const pov = panorama.getPov();
 		setHasChanged(
 			pov.heading !== location.heading ||
-			pov.pitch !== location.pitch ||
-			panorama.getZoom() !== displayZoom(location.zoom),
+				pov.pitch !== location.pitch ||
+				panorama.getZoom() !== displayZoom(location.zoom),
 		);
 	}, [panorama, location]);
 	usePanoEvent(panorama, "pov_changed", checkChanged, [location]);
@@ -453,7 +467,11 @@ function ReturnToSpawnControl({
 		>
 			<div className="map-control map-control--button">
 				<Tooltip content={t("Return to spawn (R)")} side="right">
-					<button disabled={!hasChanged} onClick={onReturnToSpawn} aria-label={t("Return to spawn (R)")}>
+					<button
+						disabled={!hasChanged}
+						onClick={onReturnToSpawn}
+						aria-label={t("Return to spawn (R)")}
+					>
 						<Icon path={mdiHome} />
 					</button>
 				</Tooltip>
@@ -524,9 +542,7 @@ function PanoMetadataControl() {
 				className="map-control coordinate-control is-dark"
 				style={{ fontSize: "10px", display: "flex", flexDirection: "column", gap: "2px" }}
 			>
-				<span>
-					{hasLoadAsPanoId(location) ? t("Pinned pano: yes") : t("Pinned pano: no")}
-				</span>
+				<span>{hasLoadAsPanoId(location) ? t("Pinned pano: yes") : t("Pinned pano: no")}</span>
 				{location.extra &&
 					Object.entries(location.extra).map(([key, val]) => (
 						<span key={key}>
@@ -768,9 +784,7 @@ export const PanoControls = memo(function PanoControls({
 				const θ = (heading * Math.PI) / 180;
 				const φ1 = (lat * Math.PI) / 180;
 				const λ1 = (lng * Math.PI) / 180;
-				const φ2 = Math.asin(
-					Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ),
-				);
+				const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
 				const λ2 =
 					λ1 +
 					Math.atan2(
@@ -779,7 +793,7 @@ export const PanoControls = memo(function PanoControls({
 					);
 				targetLit = {
 					lat: (φ2 * 180) / Math.PI,
-					lng: ((((λ2 * 180) / Math.PI + 540) % 360) - 180),
+					lng: (((λ2 * 180) / Math.PI + 540) % 360) - 180,
 				};
 			}
 
@@ -842,19 +856,15 @@ export const PanoControls = memo(function PanoControls({
 					blob = await canvasToBlob(await renderPanoView(view, 1920, 1080));
 				}
 				const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
-				const asBlob =
-					typeof blob === "string"
-						? await (await fetch(blob)).blob()
-						: blob;
-				const copied = download || !(asBlob instanceof Blob) ? false : await copyImageToClipboard(asBlob);
+				const asBlob = typeof blob === "string" ? await (await fetch(blob)).blob() : blob;
+				const copied =
+					download || !(asBlob instanceof Blob) ? false : await copyImageToClipboard(asBlob);
 				if (copied) {
 					toast(t("Screenshot copied"));
 				} else {
 					downloadBlob(blob, `${view.panoId}_${stamp}.png`);
 					toast(
-						download
-							? t("Screenshot downloaded")
-							: t("Clipboard unavailable, downloaded instead"),
+						download ? t("Screenshot downloaded") : t("Clipboard unavailable, downloaded instead"),
 					);
 				}
 				setScreenshotState("done");

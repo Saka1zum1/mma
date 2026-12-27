@@ -19,7 +19,11 @@ const MAINLAND_RING: readonly (readonly [number, number])[] = [
 	[73.5, 39.4],
 ];
 
-function pointInRing(lng: number, lat: number, ring: readonly (readonly [number, number])[]): boolean {
+function pointInRing(
+	lng: number,
+	lat: number,
+	ring: readonly (readonly [number, number])[],
+): boolean {
 	let inside = false;
 	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
 		const [xi, yi] = ring[i];

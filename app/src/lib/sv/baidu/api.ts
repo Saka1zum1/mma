@@ -74,7 +74,7 @@ interface SdataPano {
 	Date?: string;
 	Rname?: string;
 	Links?: SdataPanoLink[];
-	Roads: { Name: string; 	IsCurrent: number; Panos?: SdataPanoRoadPano[] }[];
+	Roads: { Name: string; IsCurrent: number; Panos?: SdataPanoRoadPano[] }[];
 	TimeLine?: { ID: string; Year: string; TimeLine: string; IsCurrent?: number }[];
 	/** Publish or edit day. The sdata payload uses either spelling. */
 	procdate?: string;
@@ -86,12 +86,7 @@ const metaInflight = new Map<string, Promise<BaiduPanoMeta | null>>();
 /** Fallback only when caller omits radius (map-click / SIS always pass one). */
 const DEFAULT_SEARCH_RADIUS_M = 50;
 
-function bearingDeg(
-	fromLng: number,
-	fromLat: number,
-	toLng: number,
-	toLat: number,
-): number {
+function bearingDeg(fromLng: number, fromLat: number, toLng: number, toLat: number): number {
 	const toRad = (d: number) => (d * Math.PI) / 180;
 	const φ1 = toRad(fromLat);
 	const φ2 = toRad(toLat);
@@ -154,18 +149,13 @@ export function offsetLatLng(
 	const θ = (headingDeg * Math.PI) / 180;
 	const φ1 = (lat * Math.PI) / 180;
 	const λ1 = (lng * Math.PI) / 180;
-	const φ2 = Math.asin(
-		Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ),
-	);
+	const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
 	const λ2 =
 		λ1 +
-		Math.atan2(
-			Math.sin(θ) * Math.sin(δ) * Math.cos(φ1),
-			Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2),
-		);
+		Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
 	return {
 		lat: (φ2 * 180) / Math.PI,
-		lng: ((((λ2 * 180) / Math.PI + 540) % 360) - 180),
+		lng: (((λ2 * 180) / Math.PI + 540) % 360) - 180,
 	};
 }
 
@@ -208,9 +198,7 @@ function selectNavigableLinks(baidu: SdataPano, lng: number, lat: number): Baidu
 		const selfOrder = self?.Order;
 		if (typeof selfOrder === "number" && Number.isFinite(selfOrder)) {
 			for (const targetOrder of [selfOrder - 1, selfOrder + 1]) {
-				const neighbor = panos.find(
-					(p) => p?.PID && p.PID !== baidu.ID && p.Order === targetOrder,
-				);
+				const neighbor = panos.find((p) => p?.PID && p.PID !== baidu.ID && p.Order === targetOrder);
 				if (!neighbor?.PID || seen.has(neighbor.PID)) continue;
 				const pos = baiduCmToMap(neighbor.X, neighbor.Y);
 				if (pos.lat === lat && pos.lng === lng) continue;
@@ -219,7 +207,6 @@ function selectNavigableLinks(baidu: SdataPano, lng: number, lat: number): Baidu
 				links.push(linkFromPano(lng, lat, neighbor, road?.Name, heading));
 			}
 		}
-
 	}
 
 	return links;
@@ -339,8 +326,7 @@ export async function searchBaiduPano(
 	radiusM: number = DEFAULT_SEARCH_RADIUS_M,
 ): Promise<string | null> {
 	if (!supportsBaiduAt(lng, lat)) return null;
-	const r =
-		Number.isFinite(radiusM) && radiusM > 0 ? radiusM : DEFAULT_SEARCH_RADIUS_M;
+	const r = Number.isFinite(radiusM) && radiusM > 0 ? radiusM : DEFAULT_SEARCH_RADIUS_M;
 	const { x, y } = mapToBaiduMeters(lng, lat);
 	const url = new URL(BAIDU_SEARCH_URL);
 	url.searchParams.set("x", String(x));

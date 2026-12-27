@@ -154,10 +154,7 @@ export function buildYandexImageMetadata(meta: YandexPanoMeta): unknown[] {
 		const index = panoramas.length;
 		neighborIndex.set(n.oid, index);
 		panoramas.push(
-			linkedPanorama(
-				imageKey(prefixYandex(n.oid)),
-				imageLocation(latLng(n.lat, n.lng), [0]),
-			),
+			linkedPanorama(imageKey(prefixYandex(n.oid)), imageLocation(latLng(n.lat, n.lng), [0])),
 		);
 	}
 
@@ -168,10 +165,7 @@ export function buildYandexImageMetadata(meta: YandexPanoMeta): unknown[] {
 			index = panoramas.length;
 			neighborIndex.set(l.oid, index);
 			panoramas.push(
-				linkedPanorama(
-					imageKey(prefixYandex(l.oid)),
-					imageLocation(latLng(l.lat, l.lng), [0]),
-				),
+				linkedPanorama(imageKey(prefixYandex(l.oid)), imageLocation(latLng(l.lat, l.lng), [0])),
 			);
 		}
 		links.push([index, linkProps(l.heading)]);
@@ -208,13 +202,7 @@ export function buildYandexImageMetadata(meta: YandexPanoMeta): unknown[] {
 	tiles[1] = PHOTOSPHERE;
 	tiles[2] = size(worldW, worldH);
 	tiles[3] = [
-		[
-			size(512, 256),
-			size(1024, 512),
-			size(2048, 1024),
-			size(4096, 2048),
-			size(worldW, worldH),
-		],
+		[size(512, 256), size(1024, 512), size(2048, 1024), size(4096, 2048), size(worldW, worldH)],
 		size(512, 512),
 	];
 	tiles[9] = panoId;

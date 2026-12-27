@@ -65,6 +65,9 @@ export interface MapHostContract<K extends MapHostKind = MapHostKind> {
 	once<K extends keyof MapHostEvents>(event: K, fn: (arg: MapHostEvents[K]) => void): () => void;
 
 	containerPxToLatLng(x: number, y: number): LatLng | null;
+	latLngToContainerPx(p: LatLng): { x: number; y: number } | null;
+	/** Shift the camera by pixels. Positive x moves the center east; positive y south. */
+	panBy(dx: number, dy: number): void;
 	setDraggable(v: boolean): void;
 	/** CSS cursor over the map; null restores the host's default. */
 	setCursor(v: string | null): void;

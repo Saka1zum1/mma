@@ -1,9 +1,18 @@
 import { createLocation, LocationFlag } from "@/types";
 import type { Location } from "@/bindings.gen";
-import { getPanorama, retriggerPanoResize, singletonDiv, applyResolved } from "@/lib/sv/panoSingleton";
+import {
+	getPanorama,
+	retriggerPanoResize,
+	singletonDiv,
+	applyResolved,
+} from "@/lib/sv/panoSingleton";
 import { loadOpenSV, google } from "@/lib/sv/opensv";
 import { resolvePano } from "@/lib/sv/lookup";
-import { findPanoProvider, setActivePanoViewport, type PanoProviderSession } from "@/lib/sv/panoProvider";
+import {
+	findPanoProvider,
+	setActivePanoViewport,
+	type PanoProviderSession,
+} from "@/lib/sv/panoProvider";
 import { getLocationProvider } from "@/lib/sv/providers/types";
 import { ensureProviderEnabled } from "@/lib/sv/providers/settings";
 import { installGoogleInjectBridge } from "@/lib/sv/providers/googleInject";
@@ -101,10 +110,7 @@ const pano = {
 		mode = opts.linksControl ? "moving" : opts.scrollwheel === false ? "nmpz" : "noMove";
 		applyMovement(active());
 	},
-	jump(
-		target: string | { lat: number; lng: number },
-		frame?: { heading: number; pitch: number },
-	) {
+	jump(target: string | { lat: number; lng: number }, frame?: { heading: number; pitch: number }) {
 		const view = active();
 		if (!view) return;
 		if (typeof target === "string") view.setPano(target);

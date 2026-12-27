@@ -134,7 +134,9 @@ const providers: EnrichmentProvider[] = [];
  *  Unregistered when the plugin deactivates. */
 export function registerEnrichmentProvider(provider: EnrichmentProvider) {
 	if (!provider.procedure && !provider.enrich) {
-		log.error(`[procedure] provider "${provider.id}" declares neither procedure nor enrich; ignored`);
+		log.error(
+			`[procedure] provider "${provider.id}" declares neither procedure nor enrich; ignored`,
+		);
 		return;
 	}
 	if (provider.procedure) {

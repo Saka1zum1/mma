@@ -24,9 +24,7 @@ export function rememberBaiduMeta(meta: BaiduPanoMeta): void {
 	}
 }
 
-export function getCachedBaiduLocation(
-	sid: string,
-): { lat: number; lng: number } | null {
+export function getCachedBaiduLocation(sid: string): { lat: number; lng: number } | null {
 	return locationByPano.get(stripBaidu(sid)) ?? null;
 }
 
@@ -84,17 +82,11 @@ export async function buildExpandedZoom0(sid: string): Promise<string> {
 }
 
 /** altproviders getTileUrl for zoom > 0 (degreeAdjust when zoomWidth/4 is integer). */
-export function baiduTileUrlAtZoom(
-	panoId: string,
-	zoom: number,
-	x: number,
-	y: number,
-): string {
+export function baiduTileUrlAtZoom(panoId: string, zoom: number, x: number, y: number): string {
 	const raw = stripBaidu(panoId);
 	const zoomWidth = 2 ** zoom;
 	const degreeAdjust = zoomWidth / 4;
-	const tx =
-		Math.floor(degreeAdjust) === degreeAdjust ? (x + degreeAdjust) % zoomWidth : x;
+	const tx = Math.floor(degreeAdjust) === degreeAdjust ? (x + degreeAdjust) % zoomWidth : x;
 	return baiduPanoTileUrl(raw, zoom, tx, y);
 }
 

@@ -51,8 +51,7 @@ export function FullscreenTagBar({
 	const sorted = sortTagsByMode(tags, tagSortMode, getMapState().tagCounts);
 	const suggestionLimit = useSetting("tagSuggestionLimit");
 	const available = sorted.filter((t) => !pendingLower.has(t.name.toLowerCase()));
-	const capped =
-		suggestionLimit > 0 ? available.slice(0, suggestionLimit) : available;
+	const capped = suggestionLimit > 0 ? available.slice(0, suggestionLimit) : available;
 	const filtered = input.trim()
 		? search(available, input, (t) => [t.name]).slice(0, suggestionLimit || available.length)
 		: capped;

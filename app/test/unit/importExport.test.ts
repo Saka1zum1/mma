@@ -35,9 +35,8 @@ describe("parseMapsUrl", () => {
 	});
 
 	it("parses lookmap short share hashes", async () => {
-		const { encodeShareLinkPayload, googlePovToLookmapRadians } = await import(
-			"@/lib/sv/lookaround/shareLink"
-		);
+		const { encodeShareLinkPayload, googlePovToLookmapRadians } =
+			await import("@/lib/sv/lookaround/shareLink");
 		const { yaw, pitch } = googlePovToLookmapRadians(90, -5);
 		const payload = encodeShareLinkPayload(48.85, 2.35, yaw, pitch);
 		const result = await parseMapsUrl(`https://lookmap.skzk.dev/#s=${payload}`);
@@ -448,8 +447,7 @@ describe("parsedLocationsToImportJson (property-based)", () => {
 						extra?: { panoId?: string };
 					};
 					const storagePanoId = normalizeStoragePanoId(l.panoId);
-					const loadAsPano =
-						storagePanoId != null && (l.flags & LocationFlag.LoadAsPanoId) !== 0;
+					const loadAsPano = storagePanoId != null && (l.flags & LocationFlag.LoadAsPanoId) !== 0;
 					if (loadAsPano) {
 						expect(cc.panoId).toBe(storagePanoId);
 						expect(cc.extra?.panoId).toBeUndefined();

@@ -181,7 +181,9 @@ function TraverseFields({
 		setMapNote({
 			text:
 				range.skippedGroups > 0
-					? t("Range set from {n} locations. Other cars in the file were left out.", { n: range.count })
+					? t("Range set from {n} locations. Other cars in the file were left out.", {
+							n: range.count,
+						})
 					: t("Range set from {n} locations.", { n: range.count }),
 			error: false,
 		});
@@ -381,59 +383,59 @@ export function SettingsPanel({
 				</label>
 			</Section>
 			{google && (
-			<Section title={t("Coverage settings")}>
-				{!settings.rejectOfficial && (
-					<>
-						<Checkbox
-							checked={settings.rejectUnofficial}
-							onChange={(e) => set("rejectUnofficial", e.target.checked)}
-						>
-							{t("Reject unofficial")}
-						</Checkbox>
-						<Checkbox
-							checked={settings.rejectGen1}
-							onChange={(e) => set("rejectGen1", e.target.checked)}
-						>
-							{t("Reject gen 1")}
-						</Checkbox>
-					</>
-				)}
-				{settings.rejectUnofficial && !settings.rejectOfficial && !settings.rejectGen1 && (
-					<>
-						<Checkbox
-							checked={settings.findGeneration}
-							onChange={(e) => set("findGeneration", e.target.checked)}
-						>
-							{t("Find generation")}
-						</Checkbox>
-						{settings.findGeneration && (
-							<div className="generator-settings__indent">
-								<SegmentedControl
-									value={String(settings.generation)}
-									onChange={(v) => set("generation", Number(v) as 1 | 23 | 4)}
-									options={[
-										{ value: "1", label: fieldValueLabel(getFieldDef("cameraType"), "gen1") },
-										{ value: "23", label: fieldValueLabel(getFieldDef("cameraType"), "gen2") },
-										{ value: "4", label: fieldValueLabel(getFieldDef("cameraType"), "gen4") },
-									]}
-								/>
-							</div>
-						)}
-						<Checkbox
-							checked={settings.rejectDescription}
-							onChange={(e) => set("rejectDescription", e.target.checked)}
-						>
-							{t("Find trekker coverage")}
-						</Checkbox>
-					</>
-				)}
-				<Checkbox
-					checked={settings.rejectOfficial}
-					onChange={(e) => set("rejectOfficial", e.target.checked)}
-				>
-					{t("Find unofficial coverage")}
-				</Checkbox>
-			</Section>
+				<Section title={t("Coverage settings")}>
+					{!settings.rejectOfficial && (
+						<>
+							<Checkbox
+								checked={settings.rejectUnofficial}
+								onChange={(e) => set("rejectUnofficial", e.target.checked)}
+							>
+								{t("Reject unofficial")}
+							</Checkbox>
+							<Checkbox
+								checked={settings.rejectGen1}
+								onChange={(e) => set("rejectGen1", e.target.checked)}
+							>
+								{t("Reject gen 1")}
+							</Checkbox>
+						</>
+					)}
+					{settings.rejectUnofficial && !settings.rejectOfficial && !settings.rejectGen1 && (
+						<>
+							<Checkbox
+								checked={settings.findGeneration}
+								onChange={(e) => set("findGeneration", e.target.checked)}
+							>
+								{t("Find generation")}
+							</Checkbox>
+							{settings.findGeneration && (
+								<div className="generator-settings__indent">
+									<SegmentedControl
+										value={String(settings.generation)}
+										onChange={(v) => set("generation", Number(v) as 1 | 23 | 4)}
+										options={[
+											{ value: "1", label: fieldValueLabel(getFieldDef("cameraType"), "gen1") },
+											{ value: "23", label: fieldValueLabel(getFieldDef("cameraType"), "gen2") },
+											{ value: "4", label: fieldValueLabel(getFieldDef("cameraType"), "gen4") },
+										]}
+									/>
+								</div>
+							)}
+							<Checkbox
+								checked={settings.rejectDescription}
+								onChange={(e) => set("rejectDescription", e.target.checked)}
+							>
+								{t("Find trekker coverage")}
+							</Checkbox>
+						</>
+					)}
+					<Checkbox
+						checked={settings.rejectOfficial}
+						onChange={(e) => set("rejectOfficial", e.target.checked)}
+					>
+						{t("Find unofficial coverage")}
+					</Checkbox>
+				</Section>
 			)}
 
 			<Section title={t("Location settings")}>
@@ -481,126 +483,126 @@ export function SettingsPanel({
 			</Section>
 
 			{(googleOfficial || !google) && (
-			<Section title={t("Map making settings")}>
-						{googleOfficial && (
-							<>
-						<Checkbox
-							checked={settings.getIntersection}
-							onChange={(e) => set("getIntersection", e.target.checked)}
-						>
-							{t("Find intersection locations")}
-						</Checkbox>
-						<Checkbox
-							checked={settings.pinpointSearch}
-							onChange={(e) => set("pinpointSearch", e.target.checked)}
-						>
-							{t("Find curve locations")}
-						</Checkbox>
-						{settings.pinpointSearch && (
+				<Section title={t("Map making settings")}>
+					{googleOfficial && (
+						<>
+							<Checkbox
+								checked={settings.getIntersection}
+								onChange={(e) => set("getIntersection", e.target.checked)}
+							>
+								{t("Find intersection locations")}
+							</Checkbox>
+							<Checkbox
+								checked={settings.pinpointSearch}
+								onChange={(e) => set("pinpointSearch", e.target.checked)}
+							>
+								{t("Find curve locations")}
+							</Checkbox>
+							{settings.pinpointSearch && (
+								<NumberInput
+									label={t("Pinpointable angle")}
+									value={settings.pinpointAngle}
+									onChange={(v) => set("pinpointAngle", v)}
+									min={45}
+									max={180}
+									indent
+								/>
+							)}
+						</>
+					)}
+					<Checkbox
+						checked={settings.adjustHeading}
+						onChange={(e) => set("adjustHeading", e.target.checked)}
+					>
+						{t("Adjust heading")}
+					</Checkbox>
+					{settings.adjustHeading && (
+						<>
+							<RadioGroup
+								name="headRef"
+								indent
+								value={settings.headingReference}
+								onChange={(v) => set("headingReference", v as "link" | "forward" | "backward")}
+								options={[
+									{ value: "link", label: t("Along road") },
+									{ value: "forward", label: t("To front of car") },
+									{ value: "backward", label: t("To back of car") },
+								]}
+							/>
 							<NumberInput
-								label={t("Pinpointable angle")}
-								value={settings.pinpointAngle}
-								onChange={(v) => set("pinpointAngle", v)}
-								min={45}
+								label={t("Deviation")}
+								value={settings.headingDeviation}
+								onChange={(v) => set("headingDeviation", v)}
+								min={0}
+								max={360}
+								indent
+							/>
+							<NumberInput
+								label={t("Heading from")}
+								value={settings.headingRangeMin}
+								onChange={(v) => set("headingRangeMin", v)}
+								min={-180}
 								max={180}
 								indent
 							/>
-						)}
-							</>
-						)}
-						<Checkbox
-							checked={settings.adjustHeading}
-							onChange={(e) => set("adjustHeading", e.target.checked)}
-						>
-							{t("Adjust heading")}
-						</Checkbox>
-						{settings.adjustHeading && (
-							<>
-								<RadioGroup
-									name="headRef"
-									indent
-									value={settings.headingReference}
-									onChange={(v) => set("headingReference", v as "link" | "forward" | "backward")}
-									options={[
-										{ value: "link", label: t("Along road") },
-										{ value: "forward", label: t("To front of car") },
-										{ value: "backward", label: t("To back of car") },
-									]}
-								/>
-								<NumberInput
-									label={t("Deviation")}
-									value={settings.headingDeviation}
-									onChange={(v) => set("headingDeviation", v)}
-									min={0}
-									max={360}
-									indent
-								/>
-								<NumberInput
-									label={t("Heading from")}
-									value={settings.headingRangeMin}
-									onChange={(v) => set("headingRangeMin", v)}
-									min={-180}
-									max={180}
-									indent
-								/>
-								<NumberInput
-									label={t("Heading to")}
-									value={settings.headingRangeMax}
-									onChange={(v) => set("headingRangeMax", v)}
-									min={-180}
-									max={180}
-									indent
-								/>
-								<Checkbox
-									checked={settings.headingRandomInRange}
-									onChange={(e) => set("headingRandomInRange", e.target.checked)}
-								>
-									{t("Random heading in range")}
-								</Checkbox>
-							</>
-						)}
-						<Checkbox
-							checked={settings.adjustPitch}
-							onChange={(e) => set("adjustPitch", e.target.checked)}
-						>
-							{t("Adjust pitch")}
-						</Checkbox>
-						{settings.adjustPitch && (
 							<NumberInput
-								label={t("Pitch deviation")}
-								value={settings.pitchDeviation}
-								onChange={(v) => set("pitchDeviation", v)}
-								min={-90}
-								max={90}
+								label={t("Heading to")}
+								value={settings.headingRangeMax}
+								onChange={(v) => set("headingRangeMax", v)}
+								min={-180}
+								max={180}
 								indent
 							/>
-						)}
-						<Checkbox
-							checked={settings.adjustZoom}
-							onChange={(e) => set("adjustZoom", e.target.checked)}
-						>
-							{t("Adjust zoom")}
-						</Checkbox>
-						{settings.adjustZoom && (
-							<NumberInput
-								label={t("Zoom level")}
-								value={settings.zoomLevel}
-								onChange={(v) => set("zoomLevel", v)}
-								min={0}
-								max={5}
-								step={1}
-								indent
-							/>
-						)}
-						{hasTimeline && (
+							<Checkbox
+								checked={settings.headingRandomInRange}
+								onChange={(e) => set("headingRandomInRange", e.target.checked)}
+							>
+								{t("Random heading in range")}
+							</Checkbox>
+						</>
+					)}
+					<Checkbox
+						checked={settings.adjustPitch}
+						onChange={(e) => set("adjustPitch", e.target.checked)}
+					>
+						{t("Adjust pitch")}
+					</Checkbox>
+					{settings.adjustPitch && (
+						<NumberInput
+							label={t("Pitch deviation")}
+							value={settings.pitchDeviation}
+							onChange={(v) => set("pitchDeviation", v)}
+							min={-90}
+							max={90}
+							indent
+						/>
+					)}
+					<Checkbox
+						checked={settings.adjustZoom}
+						onChange={(e) => set("adjustZoom", e.target.checked)}
+					>
+						{t("Adjust zoom")}
+					</Checkbox>
+					{settings.adjustZoom && (
+						<NumberInput
+							label={t("Zoom level")}
+							value={settings.zoomLevel}
+							onChange={(v) => set("zoomLevel", v)}
+							min={0}
+							max={5}
+							step={1}
+							indent
+						/>
+					)}
+					{hasTimeline && (
 						<Checkbox
 							checked={settings.randomInTimeline}
 							onChange={(e) => set("randomInTimeline", e.target.checked)}
 						>
 							{t("Choose random date in time range")}
 						</Checkbox>
-						)}
-			</Section>
+					)}
+				</Section>
 			)}
 
 			<Section title={t("Tags")}>
@@ -688,7 +690,11 @@ export function SettingsPanel({
 						checked={settings.notification.enabled}
 						onChange={(e) => {
 							const enabled = e.target.checked;
-							if (enabled && typeof Notification !== "undefined" && Notification.permission === "default") {
+							if (
+								enabled &&
+								typeof Notification !== "undefined" &&
+								Notification.permission === "default"
+							) {
 								void Notification.requestPermission();
 							}
 							set("notification", { ...settings.notification, enabled });
@@ -772,7 +778,9 @@ export function SettingsPanel({
 								<NumberInput
 									label={t("Altitude from")}
 									value={settings.filterByAltitude.min}
-									onChange={(v) => set("filterByAltitude", { ...settings.filterByAltitude, min: v })}
+									onChange={(v) =>
+										set("filterByAltitude", { ...settings.filterByAltitude, min: v })
+									}
 									min={-200}
 									max={9000}
 									indent
@@ -780,7 +788,9 @@ export function SettingsPanel({
 								<NumberInput
 									label={t("Altitude to")}
 									value={settings.filterByAltitude.max}
-									onChange={(v) => set("filterByAltitude", { ...settings.filterByAltitude, max: v })}
+									onChange={(v) =>
+										set("filterByAltitude", { ...settings.filterByAltitude, max: v })
+									}
 									min={-200}
 									max={9000}
 									indent
@@ -832,7 +842,9 @@ export function SettingsPanel({
 									<DatePicker
 										mode="date"
 										value={settings.filterByProcdate.from}
-										onChange={(v) => set("filterByProcdate", { ...settings.filterByProcdate, from: v })}
+										onChange={(v) =>
+											set("filterByProcdate", { ...settings.filterByProcdate, from: v })
+										}
 									/>
 								</label>
 								<label className="generator-settings__date-label">
@@ -840,7 +852,9 @@ export function SettingsPanel({
 									<DatePicker
 										mode="date"
 										value={settings.filterByProcdate.to}
-										onChange={(v) => set("filterByProcdate", { ...settings.filterByProcdate, to: v })}
+										onChange={(v) =>
+											set("filterByProcdate", { ...settings.filterByProcdate, to: v })
+										}
 									/>
 								</label>
 							</div>
@@ -910,14 +924,14 @@ export function SettingsPanel({
 
 			<Section title={t("General settings")}>
 				{!traverse && (
-				<DistanceInput
-					label={t("Radius")}
-					base="m"
-					value={settings.radius}
-					onChange={(v) => set("radius", v)}
-					min={10}
-					max={1000000}
-				/>
+					<DistanceInput
+						label={t("Radius")}
+						base="m"
+						value={settings.radius}
+						onChange={(v) => set("radius", v)}
+						min={10}
+						max={1000000}
+					/>
 				)}
 				<div className="generator-settings__number">
 					{t("Sampling")}
@@ -957,12 +971,12 @@ export function SettingsPanel({
 					</div>
 				)}
 				{!traverse && (
-				<Checkbox
-					checked={settings.oneCountryAtATime}
-					onChange={(e) => set("oneCountryAtATime", e.target.checked)}
-				>
-					{t("Only check one country/polygon at a time")}
-				</Checkbox>
+					<Checkbox
+						checked={settings.oneCountryAtATime}
+						onChange={(e) => set("oneCountryAtATime", e.target.checked)}
+					>
+						{t("Only check one country/polygon at a time")}
+					</Checkbox>
 				)}
 				{!settings.selectMonths && (
 					<div className="generator-settings__date-range">
@@ -1065,12 +1079,12 @@ export function SettingsPanel({
 					/>
 				)}
 				{hasTimeline && !settings.rejectOfficial && (
-				<Checkbox
-					checked={settings.checkAllDates}
-					onChange={(e) => set("checkAllDates", e.target.checked)}
-				>
-					{t("Check all dates")}
-				</Checkbox>
+					<Checkbox
+						checked={settings.checkAllDates}
+						onChange={(e) => set("checkAllDates", e.target.checked)}
+					>
+						{t("Check all dates")}
+					</Checkbox>
 				)}
 			</Section>
 			<Section title={t("Advanced filters")} defaultOpen={false}>
@@ -1115,66 +1129,66 @@ export function SettingsPanel({
 				)}
 				{googleOfficial && (
 					<>
-				<Checkbox
-					checked={settings.filterByLinks}
-					onChange={(e) => set("filterByLinks", e.target.checked)}
-				>
-					{t("Filter by number of links")}
-				</Checkbox>
-				{settings.filterByLinks && (
-					<div className="generator-settings__indent generator-settings__date-range">
-						<NumberInput
-							label={t("Min")}
-							value={settings.minLinks}
-							onChange={(v) => set("minLinks", v)}
-							min={0}
-							max={10}
-						/>
-						<NumberInput
-							label={t("Max")}
-							value={settings.maxLinks}
-							onChange={(v) => set("maxLinks", v)}
-							min={0}
-							max={10}
-						/>
-					</div>
-				)}
-				<Checkbox
-					checked={settings.findCurves}
-					onChange={(e) => set("findCurves", e.target.checked)}
-				>
-					{t("Find curves")}
-				</Checkbox>
-				{settings.findCurves && (
-					<NumberInput
-						label={t("Min curve angle")}
-						value={settings.minCurveAngle}
-						onChange={(v) => set("minCurveAngle", v)}
-						min={5}
-						max={90}
-						indent
-					/>
-				)}
+						<Checkbox
+							checked={settings.filterByLinks}
+							onChange={(e) => set("filterByLinks", e.target.checked)}
+						>
+							{t("Filter by number of links")}
+						</Checkbox>
+						{settings.filterByLinks && (
+							<div className="generator-settings__indent generator-settings__date-range">
+								<NumberInput
+									label={t("Min")}
+									value={settings.minLinks}
+									onChange={(v) => set("minLinks", v)}
+									min={0}
+									max={10}
+								/>
+								<NumberInput
+									label={t("Max")}
+									value={settings.maxLinks}
+									onChange={(v) => set("maxLinks", v)}
+									min={0}
+									max={10}
+								/>
+							</div>
+						)}
+						<Checkbox
+							checked={settings.findCurves}
+							onChange={(e) => set("findCurves", e.target.checked)}
+						>
+							{t("Find curves")}
+						</Checkbox>
+						{settings.findCurves && (
+							<NumberInput
+								label={t("Min curve angle")}
+								value={settings.minCurveAngle}
+								onChange={(v) => set("minCurveAngle", v)}
+								min={5}
+								max={90}
+								indent
+							/>
+						)}
 					</>
 				)}
 			</Section>
 
 			{!traverse && (
-			<Section title={t("Visualization")} defaultOpen={false}>
-				<SwitchRow
-					label={t("Show search coverage")}
-					checked={settings.showSearchOverlay}
-					onChange={(v) => set("showSearchOverlay", v)}
-				>
-					<span
-						title={t(
-							"Draw where the generator has searched, as a growing overlay. Clears when you stop.",
-						)}
+				<Section title={t("Visualization")} defaultOpen={false}>
+					<SwitchRow
+						label={t("Show search coverage")}
+						checked={settings.showSearchOverlay}
+						onChange={(v) => set("showSearchOverlay", v)}
 					>
-						{t("Show search coverage")}
-					</span>
-				</SwitchRow>
-			</Section>
+						<span
+							title={t(
+								"Draw where the generator has searched, as a growing overlay. Clears when you stop.",
+							)}
+						>
+							{t("Show search coverage")}
+						</span>
+					</SwitchRow>
+				</Section>
 			)}
 		</div>
 	);

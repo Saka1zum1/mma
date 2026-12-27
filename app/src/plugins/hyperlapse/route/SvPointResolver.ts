@@ -24,7 +24,11 @@ export interface ResolvedSvPoint {
 	imageDate: string;
 }
 
-async function resolveGoogle(lat: number, lng: number, radius: number): Promise<ResolvedSvPoint | null> {
+async function resolveGoogle(
+	lat: number,
+	lng: number,
+	radius: number,
+): Promise<ResolvedSvPoint | null> {
 	const data = await fetchPanoData({ location: { lat, lng }, radius });
 	if (!data?.location?.pano) return null;
 	const ll = data.location.latLng;

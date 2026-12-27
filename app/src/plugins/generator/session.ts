@@ -75,7 +75,11 @@ async function notify(title: string, body: string, loc?: GeneratedLocation): Pro
 		log.warn("[generator] desktop notification failed:", e);
 	}
 	const note = activeSettings?.notification;
-	if (!note?.sendToDiscord || !note.discordWebhook || !isGoogleProvider(activeSettings?.provider ?? "google")) {
+	if (
+		!note?.sendToDiscord ||
+		!note.discordWebhook ||
+		!isGoogleProvider(activeSettings?.provider ?? "google")
+	) {
 		return;
 	}
 	const link = loc?.panoId

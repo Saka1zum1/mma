@@ -50,8 +50,6 @@ describe("tencent officialMeta", () => {
 	});
 
 	it("buildTargetOverlay returns null when there are no candidates", () => {
-		expect(
-			buildTargetOverlay([], { lat: 0, lng: 0, heading: 0 }),
-		).toBeNull();
+		expect(buildTargetOverlay([], { lat: 0, lng: 0, heading: 0 })).toBeNull();
 	});
 });

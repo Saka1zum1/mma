@@ -38,6 +38,5 @@ export const AdditionalMetadata = Object.freeze({
 	TimeZone: "tz",
 });
 
-export type InitialOrientationValue =
-	(typeof InitialOrientation)[keyof typeof InitialOrientation];
+export type InitialOrientationValue = (typeof InitialOrientation)[keyof typeof InitialOrientation];
 export type ImageFormatValue = (typeof ImageFormat)[keyof typeof ImageFormat];

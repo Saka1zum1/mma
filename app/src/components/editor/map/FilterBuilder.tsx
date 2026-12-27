@@ -2,7 +2,12 @@
 import { useState, useEffect, useMemo } from "react";
 import type { Selection, FilterOp, ExtraFieldDef } from "@/bindings.gen";
 import { NSelect } from "@/components/primitives/NSelect";
-import { fieldLabel, fieldValueLabel, getAllFieldDefs, isListableField } from "@/lib/data/fieldDefRegistry";
+import {
+	fieldLabel,
+	fieldValueLabel,
+	getAllFieldDefs,
+	isListableField,
+} from "@/lib/data/fieldDefRegistry";
 import { useEvent } from "@/lib/events";
 import { pickPeriodEnd, hasTimeOfDay, dateParts, partsToEpoch } from "@/lib/data/fieldOps";
 import { addSelections, fieldValues, useMapState } from "@/store/useMapStore";

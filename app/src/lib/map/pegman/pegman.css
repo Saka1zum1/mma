@@ -1,0 +1,245 @@
+.pegman-control button {
+	cursor: grab;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+}
+.pegman-control button:active,
+body.pegman-dragging,
+body.pegman-dragging * {
+	cursor: grabbing !important;
+}
+.pegman-runway {
+	width: 35px;
+	height: 38px;
+	background-repeat: no-repeat;
+	background-size: 35px 150px;
+	background-position: 0 -39px;
+	pointer-events: none;
+}
+.pegman-control.is-coverage button {
+	background: linear-gradient(#d1d1d1, #f1f3f4, #fbfbfb) !important;
+}
+.pegman-control.is-coverage .pegman-runway {
+	background-position: 0 -1px;
+}
+.pegman-control button:hover .pegman-runway,
+.pegman-control button:focus-visible .pegman-runway {
+	background-position: 0 -114px;
+}
+.pegman-control.is-dragging .pegman-runway,
+.pegman-control.is-dragging button:hover .pegman-runway {
+	visibility: visible;
+	background-position: 0 -77px;
+}
+.pegman-control.is-v2 .pegman-runway {
+	width: 28px;
+	height: 33px;
+	background-size: 28px 128px;
+	background-position: 0 -33px;
+}
+.pegman-control.is-v2.is-coverage .pegman-runway {
+	background-position: 0 0;
+}
+.pegman-control.is-v2 button:hover .pegman-runway,
+.pegman-control.is-v2 button:focus-visible .pegman-runway {
+	background-position: 0 -97px;
+}
+.pegman-control.is-v2.is-dragging .pegman-runway,
+.pegman-control.is-v2.is-dragging button:hover .pegman-runway {
+	background-position: 0 -64px;
+}
+.pegman-fly {
+	position: fixed;
+	width: 75px;
+	height: 75px;
+	pointer-events: none;
+	z-index: 2147483646;
+	overflow: visible;
+}
+.pegman-fly-sprite {
+	width: 75px;
+	height: 75px;
+	background-repeat: no-repeat;
+	background-size: 75px 1350px;
+	background-position: 0 -603px;
+}
+.pegman-fly-halo {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.pegman-fly-fuzz {
+	position: absolute;
+	left: 11px;
+	top: 51px;
+	width: 49px;
+	height: 49px;
+	background: url("https://maps.gstatic.com/tactile/runway/pegman-fuzz-2x.png") 0 0 / 49px 49px
+		no-repeat;
+}
+.pegman-fly-ring {
+	position: absolute;
+	left: 21px;
+	top: 60px;
+	width: 22px;
+	height: 22px;
+	margin: 4px;
+	border: 1px dotted rgba(24, 128, 56, 0.9);
+	border-radius: 25px;
+	box-sizing: border-box;
+	animation: pegman-search-circle 1s ease-in-out infinite;
+}
+.pegman-fly.is-v2 {
+	width: 52px;
+	height: 36px;
+}
+.pegman-fly.is-v2 .pegman-fly-sprite {
+	width: 52px;
+	height: 36px;
+	background-size: 52px 612px;
+	background-position: 0 -288px;
+}
+.pegman-fly.is-v2 .pegman-fly-fuzz {
+	left: 8px;
+	top: 16px;
+	width: 34px;
+	height: 34px;
+	background-size: 34px 34px;
+}
+.pegman-fly.is-v2 .pegman-fly-ring {
+	left: 14px;
+	top: 20px;
+	width: 16px;
+	height: 16px;
+	margin: 3px;
+	animation-name: pegman-search-circle-v2;
+}
+.pegman-fly.is-returning .pegman-fly-halo,
+.pegman-fly.is-dropping .pegman-fly-halo {
+	display: none;
+}
+.pegman-hover {
+	position: fixed;
+	z-index: 2147483647;
+	width: 100px;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+}
+.pegman-hover.is-visible {
+	opacity: 1;
+	visibility: visible;
+}
+.pegman-hover-caret {
+	width: 0;
+	height: 0;
+	margin: 0 auto;
+	border-left: 7px solid transparent;
+	border-right: 7px solid transparent;
+	border-bottom: 8px solid #fff;
+	filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.18));
+}
+.pegman-hover-thumb {
+	position: relative;
+	width: 100px;
+	height: 80px;
+	background: #202124 center / cover no-repeat;
+	box-shadow:
+		0 1px 2px rgba(60, 64, 67, 0.3),
+		0 1px 3px 1px rgba(60, 64, 67, 0.15);
+}
+.pegman-hover-loading {
+	display: none;
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 4px;
+	color: #fff;
+	font-size: 11px;
+	text-indent: 6px;
+	text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+.pegman-hover.is-loading .pegman-hover-thumb::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: rgba(32, 33, 36, 0.5);
+}
+.pegman-hover.is-loading .pegman-hover-loading {
+	display: block;
+}
+.pegman-fly.is-dropping .pegman-fly-sprite {
+	background-size: 75px 375px;
+	animation: pegman-drop 0.3s steps(4) 1 forwards;
+}
+.pegman-fly.is-v2.is-dropping .pegman-fly-sprite {
+	background-size: 52px 180px;
+	animation-name: pegman-drop-v2;
+}
+@keyframes pegman-drop {
+	0% {
+		background-position: 0 -6px;
+	}
+	100% {
+		background-position: 0 -306px;
+	}
+}
+@keyframes pegman-drop-v2 {
+	0% {
+		background-position: 0 0;
+	}
+	100% {
+		background-position: 0 -144px;
+	}
+}
+@keyframes pegman-search-circle {
+	0% {
+		width: 20px;
+		height: 20px;
+		margin: 5px;
+	}
+	50% {
+		width: 26px;
+		height: 26px;
+		margin: 2px;
+	}
+	100% {
+		width: 20px;
+		height: 20px;
+		margin: 5px;
+	}
+}
+@keyframes pegman-search-circle-v2 {
+	0% {
+		width: 14px;
+		height: 14px;
+		margin: 4px;
+	}
+	50% {
+		width: 18px;
+		height: 18px;
+		margin: 2px;
+	}
+	100% {
+		width: 14px;
+		height: 14px;
+		margin: 4px;
+	}
+}
+.minimap-pegman {
+	position: absolute;
+	width: 49px;
+	height: 52px;
+	margin: 0;
+	pointer-events: none;
+	background-repeat: no-repeat;
+	/*
+	 * The ring/shadow circle in the 49×52 rotating sprite sits at ~y=46/52 ≈ 89%.
+	 * translate(-50%, -89%) places that ring centre on the geographic coordinate
+	 * rather than dropping the whole element above the point.
+	 */
+	transform: translate(-50%, -89%);
+	z-index: 4;
+}

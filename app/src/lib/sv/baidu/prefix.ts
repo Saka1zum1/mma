@@ -7,9 +7,7 @@ export function isBaiduPanoId(panoId: string | null | undefined): boolean {
 }
 
 export function stripBaidu(panoId: string): string {
-	return panoId.startsWith(BAIDU_PANO_PREFIX)
-		? panoId.slice(BAIDU_PANO_PREFIX.length)
-		: panoId;
+	return panoId.startsWith(BAIDU_PANO_PREFIX) ? panoId.slice(BAIDU_PANO_PREFIX.length) : panoId;
 }
 
 export function prefixBaidu(panoId: string): string {

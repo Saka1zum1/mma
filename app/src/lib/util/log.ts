@@ -75,11 +75,7 @@ export async function initLogging() {
 				? String((reason as { name: unknown }).name)
 				: "";
 		const message =
-			reason instanceof Error
-				? reason.message
-				: typeof reason === "string"
-					? reason
-					: "";
+			reason instanceof Error ? reason.message : typeof reason === "string" ? reason : "";
 		if (name === "AbortError" || /signal is aborted/i.test(message)) return;
 		log.error("[unhandled rejection]", e.reason);
 	});

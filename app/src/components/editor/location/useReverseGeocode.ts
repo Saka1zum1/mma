@@ -49,16 +49,20 @@ export function useReverseGeocode(
 ): GeoDisplay | null {
 	const provider = getSettings().geocodeProvider;
 
-	const looked = useAsyncSticky(async () => {
-		if (provider === "google") return null;
-		const fn = provider === "nominatim" ? geocodeNominatim : geocodeLocal;
-		try {
-			return await fn(lat, lng);
-		} catch (e) {
-			log.warn("[geocode] reverse geocode failed:", e);
-			return null;
-		}
-	}, [lat, lng, provider], holdKey);
+	const looked = useAsyncSticky(
+		async () => {
+			if (provider === "google") return null;
+			const fn = provider === "nominatim" ? geocodeNominatim : geocodeLocal;
+			try {
+				return await fn(lat, lng);
+			} catch (e) {
+				log.warn("[geocode] reverse geocode failed:", e);
+				return null;
+			}
+		},
+		[lat, lng, provider],
+		holdKey,
+	);
 
 	if (provider === "google") return panoGeo ?? null;
 	return looked;

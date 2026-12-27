@@ -6,10 +6,7 @@ import { CompositeLayer } from "@deck.gl/core";
 import { ScatterplotLayer } from "@deck.gl/layers";
 import { boundsToTiles, tileKey, type Tile } from "@/lib/geo/photometa";
 import { getCoverageInMapTile, peekCoverageInMapTile } from "@/lib/sv/lookaround/tile";
-import {
-	getProviderSettings,
-	isProviderEnabled,
-} from "@/lib/sv/providers/settings";
+import { getProviderSettings, isProviderEnabled } from "@/lib/sv/providers/settings";
 import type {
 	CompositeLayerProps,
 	Color,

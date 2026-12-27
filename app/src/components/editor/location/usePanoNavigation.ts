@@ -14,9 +14,7 @@ export function usePanoNavigation(
 ) {
 	const navRef = useRef({ held: new Set<string>(), rafId: 0, alt: false, lastTime: 0 });
 	const getAppSettings = useEffectEvent(() => appSettings);
-	const getPano = useEffectEvent(
-		() => panoramaRef?.current ?? singletonPano,
-	);
+	const getPano = useEffectEvent(() => panoramaRef?.current ?? singletonPano);
 
 	useEffect(() => {
 		const nav = navRef.current;

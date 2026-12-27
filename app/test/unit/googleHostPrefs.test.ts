@@ -70,8 +70,9 @@ const makeHost = (): Host =>
 
 // Opacity is applied via ImageMapType.setOpacity (MapEmbed may further dim for blobby).
 const svOpacity = (host: Host) => {
-	const stack = (host.getHostInstance() as unknown as { stack: { layers: google.maps.ImageMapType[] } })
-		.stack;
+	const stack = (
+		host.getHostInstance() as unknown as { stack: { layers: google.maps.ImageMapType[] } }
+	).stack;
 	return (stack.layers[1] as unknown as { getOpacity(): number }).getOpacity();
 };
 

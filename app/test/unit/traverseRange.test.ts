@@ -12,7 +12,9 @@ const OTHER_CAR = "010000000023030100000000002";
 
 describe("baidu traverse coverage tags", () => {
 	it("leaves normal coverage untagged", () => {
-		expect(baiduCoverageKind({ Roads: [{ Name: "A" }], TimeLine: [{ ID: "a" }, { ID: "b" }] })).toBeNull();
+		expect(
+			baiduCoverageKind({ Roads: [{ Name: "A" }], TimeLine: [{ ID: "a" }, { ID: "b" }] }),
+		).toBeNull();
 	});
 
 	it("tags a roadless capture as hidden coverage", () => {
@@ -116,9 +118,9 @@ describe("traverse probe total", () => {
 		expect(total(t0, t0 + 60_000, { useRoughScan: true, scanDurationSec: 1, scanStepMin: 1 })).toBe(
 			2002,
 		);
-		expect(
-			total(t0 + 60_000, t0, { useRoughScan: true, scanDurationSec: 1, scanStepMin: 1 }),
-		).toBe(2002);
+		expect(total(t0 + 60_000, t0, { useRoughScan: true, scanDurationSec: 1, scanStepMin: 1 })).toBe(
+			2002,
+		);
 		expect(
 			total(t0, t0, {
 				useRoughScan: true,
@@ -138,15 +140,17 @@ describe("traverse probe total", () => {
 
 	it("rejects endpoints that cannot start a scan", () => {
 		expect(total(t0, t0, { startPanoId: "nope" })).toBeNull();
-		expect(traverseProbeTotal({
-			startPanoId: pidAt(t0, "01"),
-			endPanoId: pidAt(t0, "02"),
-			useRoughScan: false,
-			scanStepMin: 1,
-			scanDurationSec: 1,
-			skipTimeEnabled: false,
-			skipStartMin: 0,
-			skipEndMin: 0,
-		})).toBeNull();
+		expect(
+			traverseProbeTotal({
+				startPanoId: pidAt(t0, "01"),
+				endPanoId: pidAt(t0, "02"),
+				useRoughScan: false,
+				scanStepMin: 1,
+				scanDurationSec: 1,
+				skipTimeEnabled: false,
+				skipStartMin: 0,
+				skipEndMin: 0,
+			}),
+		).toBeNull();
 	});
 });

@@ -42,11 +42,7 @@ function linkProps(heading: number): unknown[] {
 }
 
 /** Location payload holes match altproviders ImageLocation PBLite layout. */
-function imageLocation(
-	ll: unknown[],
-	pov: number[],
-	country = "CN",
-): unknown[] {
+function imageLocation(ll: unknown[], pov: number[], country = "CN"): unknown[] {
 	const a: unknown[] = [];
 	a[0] = ll;
 	a[2] = pov;
@@ -76,10 +72,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 	return btoa(binary);
 }
 
-function distSquared(
-	a: [number, number],
-	b: [number, number],
-): number {
+function distSquared(a: [number, number], b: [number, number]): number {
 	const d0 = b[0]! - a[0]!;
 	const d1 = b[1]! - a[1]!;
 	return d0 * d0 + d1 * d1;
@@ -136,10 +129,7 @@ export function buildTargetOverlay(
 					bestD = d;
 				}
 			}
-			const xi = Math.min(
-				TARGET_OVERLAY_WIDTH - 1,
-				Math.round(x * TARGET_OVERLAY_WIDTH),
-			);
+			const xi = Math.min(TARGET_OVERLAY_WIDTH - 1, Math.round(x * TARGET_OVERLAY_WIDTH));
 			overlay[yi * TARGET_OVERLAY_WIDTH + xi] = best.index;
 		}
 	}
@@ -213,10 +203,7 @@ export function buildBaiduImageMetadata(meta: BaiduPanoMeta): unknown[] {
 		panoramas.push(
 			linkedPanorama(
 				imageKey(tid),
-				imageLocation(
-					latLng(meta.lat, meta.lng),
-					[meta.heading, meta.pitch, meta.roll],
-				),
+				imageLocation(latLng(meta.lat, meta.lng), [meta.heading, meta.pitch, meta.roll]),
 			),
 		);
 		const date: unknown[] = [];

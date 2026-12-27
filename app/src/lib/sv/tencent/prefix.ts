@@ -7,9 +7,7 @@ export function isTencentPanoId(panoId: string | null | undefined): boolean {
 }
 
 export function stripTencent(panoId: string): string {
-	return panoId.startsWith(TENCENT_PANO_PREFIX)
-		? panoId.slice(TENCENT_PANO_PREFIX.length)
-		: panoId;
+	return panoId.startsWith(TENCENT_PANO_PREFIX) ? panoId.slice(TENCENT_PANO_PREFIX.length) : panoId;
 }
 
 export function prefixTencent(panoId: string): string {

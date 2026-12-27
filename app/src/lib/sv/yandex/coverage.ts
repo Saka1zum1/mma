@@ -70,7 +70,7 @@ function createYandexLineLayer(): google.maps.ImageMapType {
 		opacity,
 		tileSize: new google.maps.Size(TILE, TILE),
 		getTileUrl: (coord, zoom) => {
-			if (!coord || zoom < MIN_COVERAGE_Z ) return "";
+			if (!coord || zoom < MIN_COVERAGE_Z) return "";
 			return yandexCoverageTileUrl(coord.x, coord.y, zoom);
 		},
 	});

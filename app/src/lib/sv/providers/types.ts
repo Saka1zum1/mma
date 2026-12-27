@@ -8,12 +8,7 @@ import type { Location } from "@/bindings.gen";
 import { normalizeStoragePanoId } from "./panoIdStorage";
 
 /** Known panorama imagery providers. Google is always available and not configured here. */
-export type SvProvider =
-	| "google"
-	| "apple"
-	| "baidu"
-	| "tencent"
-	| "yandex"
+export type SvProvider = "google" | "apple" | "baidu" | "tencent" | "yandex";
 
 /** Alternate (non-Google) providers that appear in the providers settings panel. */
 export type AltSvProviderId = Exclude<SvProvider, "google">;
@@ -49,13 +44,7 @@ export interface LocationSvExtra {
 	[key: string]: unknown;
 }
 
-const KNOWN_PROVIDERS: readonly SvProvider[] = [
-	"google",
-	"apple",
-	"baidu",
-	"tencent",
-	"yandex",
-];
+const KNOWN_PROVIDERS: readonly SvProvider[] = ["google", "apple", "baidu", "tencent", "yandex"];
 
 function parseProvider(raw: unknown): SvProvider | null {
 	if (typeof raw !== "string") return null;
@@ -87,11 +76,7 @@ export function isGoogleProvider(provider: SvProvider): boolean {
 }
 
 /** Wire `source` values used in GeoGuessr-style JSON for non-Google providers. */
-export type SvWireSource =
-	| "apple_pano"
-	| "baidu_pano"
-	| "qq_pano"
-	| "yandex_pano";
+export type SvWireSource = "apple_pano" | "baidu_pano" | "qq_pano" | "yandex_pano";
 
 const PROVIDER_TO_WIRE: Record<AltSvProviderId, SvWireSource> = {
 	apple: "apple_pano",

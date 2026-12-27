@@ -11,7 +11,12 @@ import {
 import { getClosestPano } from "@/lib/sv/lookaround/tile";
 import type { LookaroundPano } from "@/lib/sv/lookaround/api";
 import { panosAt, svMetadata } from "@/lib/sv/query";
-import { fetchTencentMeta, parseTencentDateFromSvid, resolveTencentNear, type TencentPanoMeta } from "@/lib/sv/tencent/api";
+import {
+	fetchTencentMeta,
+	parseTencentDateFromSvid,
+	resolveTencentNear,
+	type TencentPanoMeta,
+} from "@/lib/sv/tencent/api";
 import { fetchYandexMeta, resolveYandexNear, type YandexPanoMeta } from "@/lib/sv/yandex/api";
 import { PanoType, type LatLng } from "@/types";
 import { adaptPano, addressRegion, googleCountry, type Pano } from "./panoModel";

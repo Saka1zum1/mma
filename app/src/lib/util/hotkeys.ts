@@ -409,14 +409,12 @@ const QUICKTAG_LABELS: Record<QuicktagSlot, string> = {
 
 const RAW_HOTKEY_DEFS: HotkeyDef[] = [
 	...STATIC_HOTKEY_DEFS,
-	...QUICKTAG_SLOTS.map(
-		(n): HotkeyDef => ({
-			action: `quicktag${n}`,
-			label: QUICKTAG_LABELS[n],
-			group: msg("Quicktag"),
-			defaultBinding: String(n),
-		}),
-	),
+	...QUICKTAG_SLOTS.map((n): HotkeyDef => ({
+		action: `quicktag${n}`,
+		label: QUICKTAG_LABELS[n],
+		group: msg("Quicktag"),
+		defaultBinding: String(n),
+	})),
 ];
 
 // Unified view: raw defs + command-derived defs. This is what the shortcuts UI iterates.

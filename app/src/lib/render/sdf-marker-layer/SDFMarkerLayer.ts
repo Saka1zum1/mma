@@ -120,7 +120,9 @@ export default class SDFMarkerLayer<
 			radiusPixels,
 			shapeType: SHAPE_TO_INT[shape!] ?? 0,
 			lineWidthPixels: lineWidthPixels ?? 0,
-			lineColor: [0, 1, 2, 3].map((i) => ((lineColor?.[i] as number | undefined) ?? 255) / 255) as SDFMarkerProps["lineColor"],
+			lineColor: [0, 1, 2, 3].map(
+				(i) => ((lineColor?.[i] as number | undefined) ?? 255) / 255,
+			) as SDFMarkerProps["lineColor"],
 		};
 		model.shaderInputs.setProps({ sdfMarker: sdfProps });
 		if (translucentGroup && !shaderModuleProps?.picking?.isActive) {

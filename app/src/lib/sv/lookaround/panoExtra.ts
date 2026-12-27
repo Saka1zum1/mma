@@ -124,11 +124,11 @@ export function headingPitchDeg(pano: LookaroundPano): { heading: number; pitch:
 }
 
 export function appleHeadingToGoogle(appleDeg: number): number {
-	return (((-appleDeg) % 360) + 360) % 360;
+	return ((-appleDeg % 360) + 360) % 360;
 }
 
 export function googleHeadingToApple(googleDeg: number): number {
-	return (((-googleDeg) % 360) + 360) % 360;
+	return ((-googleDeg % 360) + 360) % 360;
 }
 
 function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -137,8 +137,7 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): num
 	const φ2 = (lat2 * Math.PI) / 180;
 	const Δφ = ((lat2 - lat1) * Math.PI) / 180;
 	const Δλ = ((lon2 - lon1) * Math.PI) / 180;
-	const a =
-		Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+	const a = Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
 	return 2 * R * Math.asin(Math.sqrt(a));
 }
 

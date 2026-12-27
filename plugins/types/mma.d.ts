@@ -4027,6 +4027,9 @@ declare const DEFAULTS: {
     fullscreenMiniLocationScale: number;
     showFullscreenMinimap: boolean;
     fullscreenMinimapScale: number;
+    /** Google Maps-style Pegman: click toggles coverage, drag drops onto Street View. */
+    showPegman: boolean;
+    pegmanStyle: string;
     /** Milliseconds the fullscreen minimap stays expanded after the pointer leaves it. */
     fullscreenMinimapCloseDelay: number;
     showFullscreenTagbar: boolean;
@@ -4143,6 +4146,9 @@ declare const APP_SETTINGS: PersistedStore<{
     fullscreenMiniLocationScale: number;
     showFullscreenMinimap: boolean;
     fullscreenMinimapScale: number;
+    /** Google Maps-style Pegman: click toggles coverage, drag drops onto Street View. */
+    showPegman: boolean;
+    pegmanStyle: string;
     /** Milliseconds the fullscreen minimap stays expanded after the pointer leaves it. */
     fullscreenMinimapCloseDelay: number;
     showFullscreenTagbar: boolean;
@@ -6033,6 +6039,12 @@ export interface MapHostContract<K extends MapHostKind = MapHostKind> {
     on<K extends keyof MapHostEvents>(event: K, fn: (arg: MapHostEvents[K]) => void): () => void;
     once<K extends keyof MapHostEvents>(event: K, fn: (arg: MapHostEvents[K]) => void): () => void;
     containerPxToLatLng(x: number, y: number): LatLng | null;
+    latLngToContainerPx(p: LatLng): {
+        x: number;
+        y: number;
+    } | null;
+    /** Shift the camera by pixels. Positive x moves the center east; positive y south. */
+    panBy(dx: number, dy: number): void;
     setDraggable(v: boolean): void;
     /** CSS cursor over the map; null restores the host's default. */
     setCursor(v: string | null): void;
@@ -6487,6 +6499,8 @@ declare function getSettings(): {
     fullscreenMiniLocationScale: number;
     showFullscreenMinimap: boolean;
     fullscreenMinimapScale: number;
+    showPegman: boolean;
+    pegmanStyle: string;
     fullscreenMinimapCloseDelay: number;
     showFullscreenTagbar: boolean;
     fullscreenTagbarCollapsed: boolean;

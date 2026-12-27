@@ -80,7 +80,7 @@ function fieldAxis(values: (string | null)[], keys: string[]): ResolvedAxis {
 		...member(k),
 		selector: {
 			type: "Manual",
-			locations: values.flatMap((v, id) => (k === NA_KEY ? v == null : v === k) ? [id] : []),
+			locations: values.flatMap((v, id) => ((k === NA_KEY ? v == null : v === k) ? [id] : [])),
 		} as Selector,
 	}));
 	return {

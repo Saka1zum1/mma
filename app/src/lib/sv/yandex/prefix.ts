@@ -7,9 +7,7 @@ export function isYandexPanoId(panoId: string | null | undefined): boolean {
 }
 
 export function stripYandex(panoId: string): string {
-	return panoId.startsWith(YANDEX_PANO_PREFIX)
-		? panoId.slice(YANDEX_PANO_PREFIX.length)
-		: panoId;
+	return panoId.startsWith(YANDEX_PANO_PREFIX) ? panoId.slice(YANDEX_PANO_PREFIX.length) : panoId;
 }
 
 export function prefixYandex(panoId: string): string {

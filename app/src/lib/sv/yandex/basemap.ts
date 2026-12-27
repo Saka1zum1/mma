@@ -2,10 +2,7 @@
  * Yandex roadmap basemap — native Web Mercator tiles (`projection=web_mercator`).
  */
 import { google } from "@/lib/sv/opensv";
-import {
-	type YandexBasemapLanguage,
-	yandexBasemapTileUrl,
-} from "./endpoints";
+import { type YandexBasemapLanguage, yandexBasemapTileUrl } from "./endpoints";
 
 export function createYandexBasemapLayer(
 	language: YandexBasemapLanguage,

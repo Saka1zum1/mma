@@ -41,7 +41,11 @@ function tokenScore(hay: string, token: string, fuzzy: boolean): number {
 const SECONDARY = 0.7;
 
 /** `texts[0]` is the primary field; later texts match at a discount. */
-function scoreFolded(queryTokens: readonly string[], texts: readonly string[], fuzzy = true): number {
+function scoreFolded(
+	queryTokens: readonly string[],
+	texts: readonly string[],
+	fuzzy = true,
+): number {
 	let total = 0;
 	for (const token of queryTokens) {
 		let best = 0;

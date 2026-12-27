@@ -36,7 +36,14 @@ function pano(opts: {
 	lat?: number;
 	lng?: number;
 }): Pano {
-	const { pano: id, cameraType = "gen4", time = [], imageDate = "2022-01", lat = 0, lng = 0 } = opts;
+	const {
+		pano: id,
+		cameraType = "gen4",
+		time = [],
+		imageDate = "2022-01",
+		lat = 0,
+		lng = 0,
+	} = opts;
 	return {
 		location: { latLng: { lat: () => lat, lng: () => lng }, pano: id },
 		imageDate,

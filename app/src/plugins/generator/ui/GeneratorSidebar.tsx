@@ -265,19 +265,19 @@ function summarizeSettings(s: GeneratorSettings): string {
 	if (traverse) {
 		parts.push(t("Baidu traverse"));
 	} else if (google) {
-	// Coverage type
-	let coverage =
-		s.rejectUnofficial && !s.rejectOfficial
-			? t("official")
-			: s.rejectOfficial && !s.rejectUnofficial
-				? t("unofficial")
-				: t("any");
-	if (s.rejectGen1) coverage += ` ${t("(no {gen})", { gen: fieldValueLabel(camera, "gen1") })}`;
-	if (s.findGeneration) {
-		coverage += ` ${fieldValueLabel(camera, GENERATION_CAMERA_TYPE[s.generation])}`;
-	}
-	if (s.rejectDescription) coverage += ` ${t("trekker")}`;
-	parts.push(t("{coverage} coverage", { coverage }));
+		// Coverage type
+		let coverage =
+			s.rejectUnofficial && !s.rejectOfficial
+				? t("official")
+				: s.rejectOfficial && !s.rejectUnofficial
+					? t("unofficial")
+					: t("any");
+		if (s.rejectGen1) coverage += ` ${t("(no {gen})", { gen: fieldValueLabel(camera, "gen1") })}`;
+		if (s.findGeneration) {
+			coverage += ` ${fieldValueLabel(camera, GENERATION_CAMERA_TYPE[s.generation])}`;
+		}
+		if (s.rejectDescription) coverage += ` ${t("trekker")}`;
+		parts.push(t("{coverage} coverage", { coverage }));
 	}
 
 	// Date range

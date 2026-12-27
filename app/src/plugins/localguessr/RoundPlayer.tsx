@@ -484,15 +484,12 @@ export function RoundPlayer({
 					</div>
 				)}
 
-				{showResult &&
-					lastResult &&
-					game.config.learnableMeta &&
-					game.config.learnableMapId && (
-						<LearnableMetaCluePanel
-							mapId={game.config.learnableMapId}
-							panoId={lastResult.location.panoId}
-						/>
-					)}
+				{showResult && lastResult && game.config.learnableMeta && game.config.learnableMapId && (
+					<LearnableMetaCluePanel
+						mapId={game.config.learnableMapId}
+						panoId={lastResult.location.panoId}
+					/>
+				)}
 
 				{showResult && lastResult && (
 					<div className="lg-result-bar">

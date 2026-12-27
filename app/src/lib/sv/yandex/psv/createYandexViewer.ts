@@ -20,10 +20,7 @@ import { MovementPlugin } from "@/lib/sv/lookaround/psv/MovementPlugin";
 
 import type { YandexLink, YandexPanoMeta } from "../api";
 import { fetchYandexMeta } from "../api";
-import {
-	ensureYandexCrossfadeCanvas,
-	runYandexNavigationCrossfade,
-} from "./navigationCrossfade";
+import { ensureYandexCrossfadeCanvas, runYandexNavigationCrossfade } from "./navigationCrossfade";
 import { compassToPsvYaw, psvYawToCompass, yandexYawNorthOffsetRad } from "./orientation";
 import { buildYandexTilesPanorama, SPHERE_RESOLUTION, type YandexTilesPanorama } from "./tiles";
 
@@ -72,15 +69,10 @@ function projectAlongHeading(
 	const θ = (headingDeg * Math.PI) / 180;
 	const φ1 = (lat * Math.PI) / 180;
 	const λ1 = (lng * Math.PI) / 180;
-	const φ2 = Math.asin(
-		Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ),
-	);
+	const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
 	const λ2 =
 		λ1 +
-		Math.atan2(
-			Math.sin(θ) * Math.sin(δ) * Math.cos(φ1),
-			Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2),
-		);
+		Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
 	return { lat: (φ2 * 180) / Math.PI, lng: (((λ2 * 180) / Math.PI + 540) % 360) - 180 };
 }
 
@@ -93,8 +85,7 @@ function haversineM(aLat: number, aLng: number, bLat: number, bLng: number): num
 	const φ2 = (bLat * Math.PI) / 180;
 	const dφ = ((bLat - aLat) * Math.PI) / 180;
 	const dλ = ((bLng - aLng) * Math.PI) / 180;
-	const s =
-		Math.sin(dφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(dλ / 2) ** 2;
+	const s = Math.sin(dφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(dλ / 2) ** 2;
 	return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
 }
 
@@ -148,10 +139,7 @@ function getMovementPlugin(viewer: TilesViewer): MovementPlugin | null {
 	};
 	try {
 		return (
-			v.getPlugin?.(MovementPlugin) ??
-			v.getPlugin?.("movement") ??
-			viewer.plugins.movement ??
-			null
+			v.getPlugin?.(MovementPlugin) ?? v.getPlugin?.("movement") ?? viewer.plugins.movement ?? null
 		);
 	} catch {
 		return viewer.plugins.movement ?? null;

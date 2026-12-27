@@ -48,9 +48,7 @@ export const singletonDiv = (() => {
 })();
 
 /** The viewer snapshots its container once per trigger, so a mid-layout read needs the next frame too. */
-export function retriggerPanoResize(
-	pano: google.maps.StreetViewPanorama | null | undefined,
-): void {
+export function retriggerPanoResize(pano: google.maps.StreetViewPanorama | null | undefined): void {
 	if (!pano || !google?.maps) return;
 	google.maps.event.trigger(pano, "resize");
 	requestAnimationFrame(() => {

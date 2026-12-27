@@ -59,6 +59,10 @@ interface SceneContext {
 	freehandPath: number[][] | null;
 	// Placed vertices of an in-progress click-vertex polygon (excludes the live cursor point).
 	polygonVertices: number[][] | null;
+	// Fullscreen minimap draws a rotating Pegman instead of the live viewer outline
+	// marker.  The saved-location pin is intentionally kept so users can see where
+	// the location was before they started walking.
+	hideTrailMarker?: boolean;
 }
 
 // Assembles the full deck.gl layer set from shared state + per-view context. Pure: it reads the
@@ -251,7 +255,7 @@ export function buildSceneLayers(cm: CellManager, ctx: SceneContext): Layer[] {
 				}),
 			);
 		}
-		if (ctx.svTrailPosition) {
+		if (ctx.svTrailPosition && !ctx.hideTrailMarker) {
 			const s = MARKER_STYLE[ctx.markerStyle];
 			const outline = 2 * ctx.markerSize;
 			layers.push(

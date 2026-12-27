@@ -50,7 +50,13 @@ function rgbaToHex(color: string): string {
 
 function hexToRgba(hex: string, alpha: number): string {
 	const h = hex.replace("#", "");
-	const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+	const full =
+		h.length === 3
+			? h
+					.split("")
+					.map((c) => c + c)
+					.join("")
+			: h;
 	const n = parseInt(full, 16);
 	const r = (n >> 16) & 255;
 	const g = (n >> 8) & 255;
@@ -74,21 +80,27 @@ function providerHintKeys(id: AltSvProviderId): {
 } {
 	if (id === "baidu" || id === "tencent") {
 		return {
-			prefer: "When preferred, blank clicks try Baidu/Tencent before other alts (e.g. Apple). If both Baidu and Tencent are enabled they are fetched in parallel — first response becomes the default pano, the other appears in the date picker. Existing pins always open by their own provider field.",
-			fallback: "When enabled, clicking a spot without Baidu/Tencent coverage opens Google Street View instead.",
+			prefer:
+				"When preferred, blank clicks try Baidu/Tencent before other alts (e.g. Apple). If both Baidu and Tencent are enabled they are fetched in parallel — first response becomes the default pano, the other appears in the date picker. Existing pins always open by their own provider field.",
+			fallback:
+				"When enabled, clicking a spot without Baidu/Tencent coverage opens Google Street View instead.",
 			lines: id === "baidu" ? "Lines (raster)" : "Lines (PMTiles)",
 		};
 	}
 	if (id === "yandex") {
 		return {
-			prefer: "When preferred, blank clicks try enabled inject providers (Baidu / Tencent / Yandex) in parallel — first response becomes the default pano, siblings appear in the date picker. Existing pins always open by their own provider field.",
-			fallback: "When enabled, clicking a spot without Yandex coverage opens Google Street View instead.",
+			prefer:
+				"When preferred, blank clicks try enabled inject providers (Baidu / Tencent / Yandex) in parallel — first response becomes the default pano, siblings appear in the date picker. Existing pins always open by their own provider field.",
+			fallback:
+				"When enabled, clicking a spot without Yandex coverage opens Google Street View instead.",
 			lines: "Lines (raster)",
 		};
 	}
 	return {
-		prefer: "When preferred and enabled, blank map clicks create Look Around locations first (Google is the fallback). Only one provider can be preferred at a time. Existing pins always open by their own provider field.",
-		fallback: "When enabled, clicking a spot without Look Around coverage opens Google Street View instead.",
+		prefer:
+			"When preferred and enabled, blank map clicks create Look Around locations first (Google is the fallback). Only one provider can be preferred at a time. Existing pins always open by their own provider field.",
+		fallback:
+			"When enabled, clicking a spot without Look Around coverage opens Google Street View instead.",
 		lines: "Lines (raster + MVT)",
 	};
 }
@@ -183,9 +195,7 @@ export function ProvidersSidebar() {
 							aria-disabled={!p.available}
 							disabled={!p.available}
 							className={`providers-sidebar__tab${active ? " is-active" : ""}${on ? " is-on" : ""}`}
-							title={
-								p.available ? p.label : t("{label} (coming soon)", { label: p.label })
-							}
+							title={p.available ? p.label : t("{label} (coming soon)", { label: p.label })}
 							onClick={() => {
 								if (p.available) setActiveProvider(p.id);
 							}}

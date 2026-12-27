@@ -268,6 +268,10 @@ class MapLibreHost implements MapHostContract<"maplibre"> {
 		this.map.panTo([p.lng, p.lat]);
 	}
 
+	panBy(dx: number, dy: number) {
+		this.map.panBy([dx, dy], { duration: 0 });
+	}
+
 	moveCamera(opts: { center?: LatLng; zoom?: number }) {
 		this.map.jumpTo({
 			...(opts.center ? { center: [opts.center.lng, opts.center.lat] as [number, number] } : {}),
@@ -313,6 +317,11 @@ class MapLibreHost implements MapHostContract<"maplibre"> {
 		// Callers pass pixels relative to the visible container; shift into map space.
 		const ll = this.map.unproject([x + PREFETCH_MARGIN, y + PREFETCH_MARGIN]);
 		return { lat: ll.lat, lng: ll.lng };
+	}
+
+	latLngToContainerPx(p: LatLng): { x: number; y: number } | null {
+		const point = this.map.project([p.lng, p.lat]);
+		return { x: point.x - PREFETCH_MARGIN, y: point.y - PREFETCH_MARGIN };
 	}
 
 	setCursor(v: string | null) {

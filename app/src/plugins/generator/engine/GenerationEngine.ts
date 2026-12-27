@@ -387,7 +387,8 @@ export class GenerationEngine {
 				const panos = panosFromBaiduSdata(rows);
 				if (panos.length === 0) continue;
 				for (const region of this.regions) {
-					if (this.cancelledRegions.has(region.id) || region.found.length >= region.target) continue;
+					if (this.cancelledRegions.has(region.id) || region.found.length >= region.target)
+						continue;
 					await this.processPanos(panos, region, 0);
 				}
 			}
@@ -758,7 +759,8 @@ export class GenerationEngine {
 			const fromDate = Date.parse(s.fromDate);
 			const toDate = Date.parse(s.toDate);
 			for (const entry of pano.time) {
-				if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId)) continue;
+				if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId))
+					continue;
 				if (!entry.date) continue;
 				const ym = entry.date.slice(0, 7);
 				if (Date.parse(ym) >= fromDate && Date.parse(ym) <= toDate) seeds.push(entry.panoId);
@@ -834,7 +836,8 @@ export class GenerationEngine {
 				const fromDate = Date.parse(s.fromDate);
 				const toDate = Date.parse(s.toDate);
 				for (const entry of pano.time) {
-					if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId)) continue;
+					if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId))
+						continue;
 					if (!entry.date) continue;
 					const ym = entry.date.slice(0, 7);
 					if (Date.parse(ym) >= fromDate && Date.parse(ym) <= toDate) next.push(entry.panoId);

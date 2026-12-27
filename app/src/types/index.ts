@@ -233,7 +233,13 @@ export type SortMode = "name" | "created" | "opened" | "amount";
 export type TagSortMode = "default" | "name" | "amount";
 
 export type WorkArea =
-	"overview" | "location" | "duplicates" | "import" | "plugin" | "providers" | "diff";
+	| "overview"
+	| "location"
+	| "duplicates"
+	| "import"
+	| "plugin"
+	| "providers"
+	| "diff";
 
 /** Hex like "#1098ad"; legacy stored prefs may hold an Open Props ramp name. */
 export type SvColor = string;

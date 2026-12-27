@@ -68,12 +68,8 @@ export function derivePanoDateState(
 	const currentId = currentPano?.location?.pano ?? null;
 	const defaultEntry =
 		panoDates.find((d) => d.pano === defaultPanoId) ??
-		(defaultPanoId && defaultDate
-			? { pano: defaultPanoId, date: defaultDate }
-			: undefined);
-	const resolvedEntry = currentId
-		? panoDates.find((d) => d.pano === currentId)
-		: undefined;
+		(defaultPanoId && defaultDate ? { pano: defaultPanoId, date: defaultDate } : undefined);
+	const resolvedEntry = currentId ? panoDates.find((d) => d.pano === currentId) : undefined;
 
 	// Specific = non-default dates, plus the default pano when we know the
 	// current view (so it stays selectable while browsing historical captures).
@@ -87,19 +83,15 @@ export function derivePanoDateState(
 	const currentEntry =
 		selectedPanoId == null
 			? (defaultEntry ?? resolvedEntry)
-			: sorted.find((d) => d.pano === selectedPanoId) ??
-				panoDates.find((d) => d.pano === selectedPanoId);
+			: (sorted.find((d) => d.pano === selectedPanoId) ??
+				panoDates.find((d) => d.pano === selectedPanoId));
 	const isDefault = selectedPanoId == null;
 	const displayDate =
 		currentEntry?.date ??
 		defaultDate ??
 		(isDefault && currentPano?.imageDate ? parsePanoDate(currentPano.imageDate) : null);
 	const triggerPanoId =
-		currentEntry?.pano ??
-		currentId ??
-		defaultPanoId ??
-		sorted[sorted.length - 1]?.pano ??
-		null;
+		currentEntry?.pano ?? currentId ?? defaultPanoId ?? sorted[sorted.length - 1]?.pano ?? null;
 	const yearMonth = displayDate
 		? `${displayDate.getFullYear()}-${String(displayDate.getMonth() + 1).padStart(2, "0")}`
 		: null;

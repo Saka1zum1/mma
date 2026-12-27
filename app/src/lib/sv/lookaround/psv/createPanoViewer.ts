@@ -161,28 +161,22 @@ async function updateMarkers(viewer: PanoViewerInstance, pano: LookaroundPano): 
 	viewer.alternativeDatesChangedCallback(alternativeDates);
 }
 
-function configurePlugins(config: Required<
-	Pick<
-		CreatePanoViewerConfig,
-		"canMove" | "canMoveWithKeyboard" | "compassEnabled"
-	>
->): unknown[] {
+function configurePlugins(
+	config: Required<
+		Pick<CreatePanoViewerConfig, "canMove" | "canMoveWithKeyboard" | "compassEnabled">
+	>,
+): unknown[] {
 	const plugins: unknown[] = [];
 	if (config.canMove) {
 		plugins.push([MarkersPlugin, {}]);
-		plugins.push([
-			MovementPlugin,
-			{ canMoveWithKeyboard: config.canMoveWithKeyboard },
-		]);
+		plugins.push([MovementPlugin, { canMoveWithKeyboard: config.canMoveWithKeyboard }]);
 	}
 	// Compass plugin intentionally omitted — LocationPreview never enables it.
 	void config.compassEnabled;
 	return plugins;
 }
 
-export async function createPanoViewer(
-	raw: CreatePanoViewerConfig,
-): Promise<PanoViewerInstance> {
+export async function createPanoViewer(raw: CreatePanoViewerConfig): Promise<PanoViewerInstance> {
 	const config = {
 		...raw,
 		canMove: raw.canMove ?? true,
@@ -200,10 +194,7 @@ export async function createPanoViewer(
 
 	const apiBaseUrl = config.apiBaseUrl ?? "";
 	const plugins = configurePlugins(config);
-	const defaultYaw = getHeading(
-		config.initialOrientation,
-		config.initialPano.heading ?? 0,
-	);
+	const defaultYaw = getHeading(config.initialOrientation, config.initialPano.heading ?? 0);
 
 	if (config.canMoveWithKeyboard) {
 		config.container.tabIndex = -1;
@@ -251,12 +242,7 @@ export async function createPanoViewer(
 	viewer.alternativeDatesChangedCallback = () => {};
 	viewer.nearbyPanosChangedCallback = () => {};
 
-	viewer.navigateTo = async (
-		pano,
-		resetView = false,
-		showLoader = false,
-		position = null,
-	) => {
+	viewer.navigateTo = async (pano, resetView = false, showLoader = false, position = null) => {
 		if (pano.heading == null) {
 			const enriched = await viewer.api.getClosestPanos(pano.lat, pano.lon, 5, 1, [
 				AdditionalMetadata.CameraMetadata,

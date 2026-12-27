@@ -52,7 +52,9 @@ export function PanoView({
 	const [error, setError] = useState<string | null>(null);
 	const spawnRef = useRef(round);
 	spawnRef.current = round;
-	const checkpointRef = useRef<({ heading: number; pitch: number } & Pick<PanoRef, "panoId">) | null>(null);
+	const checkpointRef = useRef<
+		({ heading: number; pitch: number } & Pick<PanoRef, "panoId">) | null
+	>(null);
 	const trailRef = useRef<{ here: string | null; behind: string[] }>({ here: null, behind: [] });
 
 	useImperativeHandle(

@@ -6,10 +6,7 @@ import type {
 	MapSettings,
 	ProvidersSettings,
 } from "@/bindings.gen";
-import {
-	getMapState,
-	updateMapMeta,
-} from "@/store/useMapStore";
+import { getMapState, updateMapMeta } from "@/store/useMapStore";
 import { subscribe } from "@/lib/events";
 import { normalizeYandexBasemapLanguage } from "@/lib/sv/yandex/endpoints";
 import type { AltSvProviderId, SvProviderCatalogEntry } from "./types";
@@ -57,12 +54,7 @@ export const DEFAULT_ALT_BASEMAP_SETTINGS: ResolvedAltBasemapSettings = {
 	yandex: { enabled: false, language: "ru_RU" },
 };
 
-const ALT_PROVIDER_IDS: readonly AltSvProviderId[] = [
-	"apple",
-	"baidu",
-	"tencent",
-	"yandex",
-];
+const ALT_PROVIDER_IDS: readonly AltSvProviderId[] = ["apple", "baidu", "tencent", "yandex"];
 
 /** Providers shown in the settings panel (Google is excluded). */
 export const PROVIDER_CATALOG: SvProviderCatalogEntry[] = [
@@ -193,8 +185,7 @@ function parseFromMapSettings(settings: MapSettings | undefined): ProvidersSetti
 		const slot = raw[id];
 		out[id] = slot ? normalizeProvider(slot) : null;
 	}
-	out.altBasemapSettings =
-		migrateLegacyAltBasemap(raw) ?? raw.altBasemapSettings ?? null;
+	out.altBasemapSettings = migrateLegacyAltBasemap(raw) ?? raw.altBasemapSettings ?? null;
 	return out;
 }
 

@@ -3,22 +3,15 @@
 export const TENCENT_SEARCH_URL = "https://sv.map.qq.com/xf?output=json";
 export const TENCENT_META_URL = "https://sv.map.qq.com/sv?output=json";
 export const TENCENT_TILE_BASE = "https://sv{s}.map.qq.com/tile?from=web";
-export const TENCENT_THUMB_BASE =
-	"https://sv{s}.map.qq.com/thumb?x=0&y=0&from=html5&level=0";
+export const TENCENT_THUMB_BASE = "https://sv{s}.map.qq.com/thumb?x=0&y=0&from=html5&level=0";
 export const TENCENT_SHARE_BASE = "https://qq-map.netlify.app";
-export const TENCENT_COVERAGE_PMTILES =
-	"https://qq-map-temporary.map-making.app/lines.pmtiles";
+export const TENCENT_COVERAGE_PMTILES = "https://qq-map-temporary.map-making.app/lines.pmtiles";
 
 function subdomain(base: string, seed: number): string {
 	return base.replace("{s}", String(seed % 4));
 }
 
-export function tencentPanoTileUrl(
-	svid: string,
-	level: number,
-	x: number,
-	y: number,
-): string {
+export function tencentPanoTileUrl(svid: string, level: number, x: number, y: number): string {
 	const url = new URL(subdomain(TENCENT_TILE_BASE, x));
 	url.searchParams.set("x", String(x));
 	url.searchParams.set("y", String(y));

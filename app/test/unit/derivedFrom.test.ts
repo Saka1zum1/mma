@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	derivedFrom,
-	withoutDerivedFrom,
-	registerEnrichmentProvider,
-} from "@/lib/data/fieldDefs";
+import { derivedFrom, withoutDerivedFrom, registerEnrichmentProvider } from "@/lib/data/fieldDefs";
 
 const noop = async () => new Map<number, Record<string, unknown>>();
 

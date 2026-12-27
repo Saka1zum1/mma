@@ -101,6 +101,8 @@ describe("SV coverage layer opacity and tile style", () => {
 		const on = buildMapStack(base, { useBlobby: true });
 		const off = buildMapStack(base, {});
 		expect(svUrlAt(on, BLOBBY_ZOOM_THRESHOLD)).not.toBe(svUrlAt(off, BLOBBY_ZOOM_THRESHOLD));
-		expect(svUrlAt(on, BLOBBY_ZOOM_THRESHOLD + 1)).not.toBe(svUrlAt(off, BLOBBY_ZOOM_THRESHOLD + 1));
+		expect(svUrlAt(on, BLOBBY_ZOOM_THRESHOLD + 1)).not.toBe(
+			svUrlAt(off, BLOBBY_ZOOM_THRESHOLD + 1),
+		);
 	});
 });

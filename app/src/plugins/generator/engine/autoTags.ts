@@ -53,9 +53,12 @@ export function autoTagNames(loc: GeneratedLocation, settings: GeneratorSettings
 	if (!tags?.enabled) return [];
 	const names: string[] = [];
 	if (tags.provider && loc.provider) names.push(providerSourceTag(loc.provider));
-	if (tags.panoId && loc.provider === "baidu" && loc.panoId && loc.panoId.length >= 2) names.push(loc.panoId.slice(-2));
-	if (tags.year && loc.imageDate && loc.imageDate.length >= 4) names.push(loc.imageDate.slice(0, 4));
-	if (tags.month && loc.imageDate && loc.imageDate.length >= 7) names.push(loc.imageDate.slice(2, 7));
+	if (tags.panoId && loc.provider === "baidu" && loc.panoId && loc.panoId.length >= 2)
+		names.push(loc.panoId.slice(-2));
+	if (tags.year && loc.imageDate && loc.imageDate.length >= 4)
+		names.push(loc.imageDate.slice(0, 4));
+	if (tags.month && loc.imageDate && loc.imageDate.length >= 7)
+		names.push(loc.imageDate.slice(2, 7));
 	if (tags.polygon && loc.polygonName) names.push(loc.polygonName);
 	if (tags.country && loc.country) names.push(englishCountry(loc.country));
 	if (tags.countryCode && loc.country) names.push(loc.country);

@@ -129,16 +129,11 @@ describe("baidu officialMeta", () => {
 	});
 
 	it("parses GetMetadata request only when all ids are BAIDU:", () => {
-		expect(
-			baiduIdsFromGetMetadataRequest([
-				[],
-				[],
-				[[[2, "BAIDU:a"]], [[2, "BAIDU:b"]]],
-			]),
-		).toEqual(["BAIDU:a", "BAIDU:b"]);
-		expect(
-			baiduIdsFromGetMetadataRequest([[], [], [[[2, "googlePano"]]]]),
-		).toBeNull();
+		expect(baiduIdsFromGetMetadataRequest([[], [], [[[2, "BAIDU:a"]], [[2, "BAIDU:b"]]]])).toEqual([
+			"BAIDU:a",
+			"BAIDU:b",
+		]);
+		expect(baiduIdsFromGetMetadataRequest([[], [], [[[2, "googlePano"]]]])).toBeNull();
 	});
 
 	it("reads SingleImageSearch lat/lng/radius", () => {

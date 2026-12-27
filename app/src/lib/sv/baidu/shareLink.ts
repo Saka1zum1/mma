@@ -134,11 +134,7 @@ export function parseBaiduMapsUrl(url: URL): ParsedBaiduMapsUrl | null {
 	const q = url.searchParams;
 
 	const panoId =
-		hashParams?.get("panoid") ||
-		hashParams?.get("pid") ||
-		q.get("panoid") ||
-		q.get("pid") ||
-		null;
+		hashParams?.get("panoid") || hashParams?.get("pid") || q.get("panoid") || q.get("pid") || null;
 
 	const heading = parseNum(hashParams?.get("heading") ?? q.get("heading"));
 	const pitch = parseNum(hashParams?.get("pitch") ?? q.get("pitch"));

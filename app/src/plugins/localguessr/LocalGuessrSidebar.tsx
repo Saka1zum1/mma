@@ -11,7 +11,13 @@ import {
 import { Icon } from "@/components/primitives/Icon";
 import { Editor, pluginSetting, Store } from "./runtime";
 import { EntryCard, EntryList } from "./ui";
-import { Sidebar, Section, Field, SegmentedControl, EmptyState } from "@/components/primitives/Sidebar";
+import {
+	Sidebar,
+	Section,
+	Field,
+	SegmentedControl,
+	EmptyState,
+} from "@/components/primitives/Sidebar";
 import { SelectorPicker } from "@/components/primitives/SelectorPicker";
 import { Button } from "@/components/primitives/Button";
 import {
@@ -120,11 +126,7 @@ function PastGameCard({
 		<EntryCard
 			actions={
 				<>
-					<IconButton
-						icon={mdiEyeOutline}
-						label={t("Open summary")}
-						onClick={() => onOpen(game)}
-					/>
+					<IconButton icon={mdiEyeOutline} label={t("Open summary")} onClick={() => onOpen(game)} />
 					<IconButton
 						icon={mdiRestart}
 						label={t("Play again with these rules")}
@@ -517,9 +519,7 @@ export function LocalGuessrSidebar({ onClose }: { onClose: () => void }) {
 										max={300}
 										step={5}
 										value={config.timeLimit}
-										onChange={(e) =>
-											patch({ timeLimit: Math.max(5, Number(e.target.value)) })
-										}
+										onChange={(e) => patch({ timeLimit: Math.max(5, Number(e.target.value)) })}
 									/>
 								</Field>
 							)}
@@ -537,9 +537,7 @@ export function LocalGuessrSidebar({ onClose }: { onClose: () => void }) {
 									<TextInput
 										value={config.learnableMapId}
 										placeholder={t("GeoGuessr map ID")}
-										onChange={(e) =>
-											patch({ learnableMapId: e.target.value.trim() })
-										}
+										onChange={(e) => patch({ learnableMapId: e.target.value.trim() })}
 									/>
 									<p className="lg-sidebar__help">
 										{t("Clues load for panoramas that belong to this Learnable Meta map.")}

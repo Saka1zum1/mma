@@ -6,7 +6,7 @@ import type { Location } from "@/bindings.gen";
 import { registerEnrichmentProvider, type EnrichCtx } from "@/lib/data/fieldDefs";
 import { getLocationPanoId, getLocationProvider } from "@/lib/sv/providers/types";
 import { META_OPEN } from "./api";
-import { resolvePanoForLocation } from "./tile"
+import { resolvePanoForLocation } from "./tile";
 import { buildPanoExtra } from "./panoExtra";
 
 function fieldWanted(enrichFields: string[] | null, key: string): boolean {

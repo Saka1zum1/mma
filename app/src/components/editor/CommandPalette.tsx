@@ -192,11 +192,7 @@ function MapSwitcher() {
 				<Command.Empty>{t("No other maps.")}</Command.Empty>
 			) : (
 				others.map((m) => (
-					<PaletteItem
-						key={m.id}
-						label={m.name}
-						onSelect={() => void goToMap(m.id)}
-					/>
+					<PaletteItem key={m.id} label={m.name} onSelect={() => void goToMap(m.id)} />
 				))
 			)}
 		</Command.Group>

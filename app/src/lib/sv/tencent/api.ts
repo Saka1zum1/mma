@@ -197,12 +197,12 @@ function linksFromRoads(
 		return out;
 	}
 
-	if ((prev && prev.svid !== selfId )) {
+	if (prev && prev.svid !== selfId) {
 		seen.add(prev.svid);
 		out.push(roadPointToLink(fromLng, fromLat, prev));
 	}
 
-	if ((next && next.svid !== selfId )) {
+	if (next && next.svid !== selfId) {
 		seen.add(next.svid);
 		out.push(roadPointToLink(fromLng, fromLat, next));
 	}
@@ -271,7 +271,7 @@ function parseDetail(qq: TencentMetaDetail): TencentPanoMeta {
 			day: d.getDate(),
 		});
 	}
-	if(qq.basic?.trans_svid){
+	if (qq.basic?.trans_svid) {
 		const d = parseTencentDateFromSvid(qq.basic.trans_svid);
 		timeline.push({
 			svid: qq.basic.trans_svid,

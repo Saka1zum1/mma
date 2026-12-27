@@ -163,8 +163,7 @@ async function paintMvtTile(
 		const feature = layer.feature(i);
 		if (feature.type !== 2) continue;
 		const coverageType = Number(feature.properties.coverage_type ?? CoverageTypeCar);
-		ctx.strokeStyle =
-			coverageType === CoverageTypeCar ? s.lineColor : s.trekkerLineColor;
+		ctx.strokeStyle = coverageType === CoverageTypeCar ? s.lineColor : s.trekkerLineColor;
 		const geom = feature.loadGeometry();
 		ctx.beginPath();
 		for (const ring of geom) {

@@ -33,11 +33,7 @@ export function coarsestLevel(meta: YandexPanoMeta): number {
  * Crop placement follows level-0 geometry so every pyramid level shares the
  * same sphere projection.
  */
-export function buildYandexPanoData(
-	meta: YandexPanoMeta,
-	width: number,
-	height: number,
-): PanoData {
+export function buildYandexPanoData(meta: YandexPanoMeta, width: number, height: number): PanoData {
 	const ref = meta.zooms[0] ?? { width, height };
 	const refW = ref.width;
 	const refH = ref.height;
@@ -59,10 +55,7 @@ export function buildYandexPanoData(
 	// Keep the displayed texture's native height from Zooms; place it using the
 	// level-0-derived top edge so FOV centre matches Origin across levels.
 	const croppedHeight = Math.min(height, fullHeight);
-	const croppedY = Math.max(
-		0,
-		Math.min(fullHeight - croppedHeight, refCropY * scale),
-	);
+	const croppedY = Math.max(0, Math.min(fullHeight - croppedHeight, refCropY * scale));
 
 	return {
 		fullWidth,

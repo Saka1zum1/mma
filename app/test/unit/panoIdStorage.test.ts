@@ -21,9 +21,10 @@ describe("panoIdStorage", () => {
 			panoId: "sv1",
 			inferredProvider: "tencent",
 		});
-		expect(
-			normalizeLocationStorageFields({ panoId: "BAIDU:raw", provider: "google" }),
-		).toEqual({ panoId: "raw", provider: "baidu" });
+		expect(normalizeLocationStorageFields({ panoId: "BAIDU:raw", provider: "google" })).toEqual({
+			panoId: "raw",
+			provider: "baidu",
+		});
 	});
 
 	it("preserves explicit non-google provider", () => {

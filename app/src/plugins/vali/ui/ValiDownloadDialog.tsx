@@ -143,7 +143,8 @@ export function ValiDownloadDialog({
 		filesRef.current = 0;
 		onRunningChange(true);
 		const unlisten = await events.valiProgress.listen((e) => {
-			if (e.payload.kind === "fileDownloaded") toast(t("Downloaded {file}", { file: e.payload.name }));
+			if (e.payload.kind === "fileDownloaded")
+				toast(t("Downloaded {file}", { file: e.payload.name }));
 			setProgress((p) => {
 				const next = downloadProgress(p, e.payload);
 				filesRef.current = next?.filesTotal ?? 0;

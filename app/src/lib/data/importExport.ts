@@ -365,7 +365,14 @@ async function resolveBaiduPanoId(panoId: string): Promise<ParsedLocation | null
 	try {
 		const meta = await fetchBaiduMeta(panoId);
 		if (!meta) return null;
-		return panoLocation("baidu", normalizeStoragePanoId(panoId) ?? panoId, meta.lat, meta.lng, meta.heading, meta.pitch);
+		return panoLocation(
+			"baidu",
+			normalizeStoragePanoId(panoId) ?? panoId,
+			meta.lat,
+			meta.lng,
+			meta.heading,
+			meta.pitch,
+		);
 	} catch {
 		return null;
 	}
@@ -550,14 +557,9 @@ export function parsedLocationsToImportJson(locs: ParsedLocation[], name: string
 }
 
 /** `{id: Tag & { count }}` payload for `storeExportJson` / GeoJSON export tag metadata. */
-export function serializeTagsForExport(
-	tags: Tag[],
-	tagCounts: Record<number, number>,
-): string {
+export function serializeTagsForExport(tags: Tag[], tagCounts: Record<number, number>): string {
 	return JSON.stringify(
-		Object.fromEntries(
-			tags.map((t) => [t.id, { ...t, count: tagCounts[t.id] ?? 0 }]),
-		),
+		Object.fromEntries(tags.map((t) => [t.id, { ...t, count: tagCounts[t.id] ?? 0 }])),
 	);
 }
 

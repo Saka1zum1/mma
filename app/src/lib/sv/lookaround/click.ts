@@ -6,10 +6,7 @@
 import type { Location } from "@/bindings.gen";
 import { META_OPEN } from "@/lib/sv/lookaround/api";
 import { getClosestPano } from "@/lib/sv/lookaround/tile";
-import {
-	buildPanoExtra,
-	headingPitchDeg,
-} from "@/lib/sv/lookaround/panoExtra";
+import { buildPanoExtra, headingPitchDeg } from "@/lib/sv/lookaround/panoExtra";
 import { setHotPano } from "@/lib/sv/lookaround/sessionStore";
 import { log } from "@/lib/util/log";
 import { addLocations, setActiveLocation } from "@/store/useMapStore";

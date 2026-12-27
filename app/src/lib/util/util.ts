@@ -8,8 +8,7 @@ import { toast } from "@/lib/util/toast";
 
 /** Base URL for a Tauri custom URI scheme. Windows WebView2 uses http://<scheme>.localhost/. */
 export function schemeBase(scheme: string): string {
-	const isWin =
-		typeof navigator !== "undefined" && navigator.platform.startsWith("Win");
+	const isWin = typeof navigator !== "undefined" && navigator.platform.startsWith("Win");
 	return isWin ? `http://${scheme}.localhost/` : `${scheme}://localhost/`;
 }
 
@@ -105,20 +104,20 @@ async function downloadInBrowser(srcPath: string, fileName: string): Promise<str
 
 /** Trigger a browser download from an in-memory Blob. */
 export function downloadBlob(blob: Blob | string, fileName: string) {
-  let url: string;
-  if (typeof blob === "string") {
-    url = blob;
-  } else {
-    url = URL.createObjectURL(blob);
-  }
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  if (typeof blob !== "string") {
-    URL.revokeObjectURL(url);
-  }
-  if (!isWeb()) toast(t("Downloaded {file}", { file: fileName }));
+	let url: string;
+	if (typeof blob === "string") {
+		url = blob;
+	} else {
+		url = URL.createObjectURL(blob);
+	}
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = fileName;
+	a.click();
+	if (typeof blob !== "string") {
+		URL.revokeObjectURL(url);
+	}
+	if (!isWeb()) toast(t("Downloaded {file}", { file: fileName }));
 }
 
 /** Copy an image Blob to the clipboard. False when the platform refuses it. */

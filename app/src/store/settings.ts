@@ -159,6 +159,9 @@ export const DEFAULTS = {
 	fullscreenMiniLocationScale: 1,
 	showFullscreenMinimap: true,
 	fullscreenMinimapScale: 1,
+	/** Google Maps-style Pegman: click toggles coverage, drag drops onto Street View. */
+	showPegman: true,
+	pegmanStyle: "default" as string,
 	/** Milliseconds the fullscreen minimap stays expanded after the pointer leaves it. */
 	fullscreenMinimapCloseDelay: 250,
 	showFullscreenTagbar: true,

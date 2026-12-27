@@ -36,10 +36,7 @@ export function ensureYandexCrossfadeCanvas(container: HTMLElement): HTMLCanvasE
 }
 
 /** Snapshot the current PSV canvas and fade it out over `durationMs`. */
-export function runYandexNavigationCrossfade(
-	container: HTMLElement,
-	durationMs = 150,
-): void {
+export function runYandexNavigationCrossfade(container: HTMLElement, durationMs = 150): void {
 	if (durationMs < 1) return;
 
 	const psvCanvas = container.querySelector(".psv-canvas") as HTMLCanvasElement | null;

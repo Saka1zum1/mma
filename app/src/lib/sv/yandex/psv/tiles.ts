@@ -104,13 +104,7 @@ function buildLevelConfigs(meta: YandexPanoMeta): YandexTileLevel[] {
 				contentHeight: z.height,
 			};
 		})
-		.filter(
-			(l) =>
-				l.yandexLevel < baseLevel &&
-				l.width >= 2048 &&
-				l.cols >= 4 &&
-				l.rows >= 2,
-		);
+		.filter((l) => l.yandexLevel < baseLevel && l.width >= 2048 && l.cols >= 4 && l.rows >= 2);
 }
 
 /**
@@ -119,9 +113,7 @@ function buildLevelConfigs(meta: YandexPanoMeta): YandexTileLevel[] {
  * it returns null (PSV falls back to a coarser level) and composites in the
  * background, then calls `refresh` so the adapter re-requests the tile.
  */
-export async function buildYandexTilesPanorama(
-	meta: YandexPanoMeta,
-): Promise<YandexTilesPanorama> {
+export async function buildYandexTilesPanorama(meta: YandexPanoMeta): Promise<YandexTilesPanorama> {
 	const levelsRaw = buildLevelConfigs(meta);
 	// If filtering removed everything (unusual short pyramid), keep finest level.
 	const forTiles =
@@ -157,11 +149,7 @@ export async function buildYandexTilesPanorama(
 	const tileW = meta.tileWidth || 256;
 	const tileH = meta.tileHeight || 256;
 
-	async function composite(
-		lvl: YandexTileLevel,
-		col: number,
-		row: number,
-	): Promise<string | null> {
+	async function composite(lvl: YandexTileLevel, col: number, row: number): Promise<string | null> {
 		const pano = buildYandexPanoData(meta, lvl.width, lvl.contentHeight);
 		const colSize = lvl.width / lvl.cols;
 		const rowSize = lvl.width / 2 / lvl.rows;

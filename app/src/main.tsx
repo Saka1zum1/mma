@@ -4,6 +4,7 @@ import {} from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "@/styles.css";
+import "@/lib/map/pegman/pegman.css";
 import App from "@/App.tsx";
 import { initLogging, log } from "@/lib/util/log";
 import { initLocale } from "@/lib/i18n";

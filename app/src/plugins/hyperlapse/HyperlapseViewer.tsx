@@ -248,8 +248,7 @@ export function HyperlapseViewer({
 			if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
 			e.preventDefault();
 			const now = performance.now();
-			const isDouble =
-				lastArrow?.key === e.key && now - lastArrow.t < DOUBLE_MS;
+			const isDouble = lastArrow?.key === e.key && now - lastArrow.t < DOUBLE_MS;
 			if (isDouble) {
 				lastArrow = null;
 				anim.seekRelative(e.key === "ArrowRight" ? FAST_STEP : -FAST_STEP);
@@ -353,16 +352,8 @@ export function HyperlapseViewer({
 						<button
 							type="button"
 							className="icon-button hyperlapse-viewer__fs-btn"
-							aria-label={
-								canvasFs
-									? t("Exit fullscreen")
-									: t("Fullscreen canvas")
-							}
-							title={
-								canvasFs
-									? t("Exit fullscreen")
-									: t("Fullscreen canvas")
-							}
+							aria-label={canvasFs ? t("Exit fullscreen") : t("Fullscreen canvas")}
+							title={canvasFs ? t("Exit fullscreen") : t("Fullscreen canvas")}
 							onClick={(e) => {
 								e.stopPropagation();
 								void toggleCanvasFullscreen();

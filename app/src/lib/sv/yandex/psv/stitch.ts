@@ -94,10 +94,7 @@ export async function stitchYandexLevel(
 			await runConcurrent(
 				coords,
 				async ({ x, y }) => {
-					const bmp = await fetchTileBitmap(
-						yandexPanoTileUrl(meta.imageId, lvl, x, y),
-						signal,
-					);
+					const bmp = await fetchTileBitmap(yandexPanoTileUrl(meta.imageId, lvl, x, y), signal);
 					if (!bmp) return;
 					ctx.drawImage(bmp, x * tileW, y * tileH);
 					bmp.close();

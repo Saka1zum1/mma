@@ -104,9 +104,7 @@ export async function renderBaiduLocationImage(
 			baiduTileUrlAtZoom(sid, z, config.tileX, config.tileY),
 			signal,
 		);
-		return blob
-			? { blob, fileName: `${name}_z${z}_x${config.tileX}_y${config.tileY}.jpg` }
-			: null;
+		return blob ? { blob, fileName: `${name}_z${z}_x${config.tileX}_y${config.tileY}.jpg` } : null;
 	}
 
 	if (config.mode === "thumbnail") {

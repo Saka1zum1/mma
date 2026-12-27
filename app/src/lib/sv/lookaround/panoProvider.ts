@@ -87,8 +87,7 @@ export function registerLookAroundPanoProvider(): () => void {
 			if (spawn && panoId === spawn) {
 				const cam = location.extra?.cameraType;
 				return (
-					cameraBadgeFromLabel(typeof cam === "string" ? cam : undefined) ??
-					CAMERA_BADGES.apple
+					cameraBadgeFromLabel(typeof cam === "string" ? cam : undefined) ?? CAMERA_BADGES.apple
 				);
 			}
 			return null;

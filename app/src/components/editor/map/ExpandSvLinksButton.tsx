@@ -92,10 +92,7 @@ export function ExpandSvLinksButton() {
 		setProgress(null);
 	};
 
-	const pct =
-		progress && progress.max > 0
-			? Math.min(1, progress.added / progress.max)
-			: 0;
+	const pct = progress && progress.max > 0 ? Math.min(1, progress.added / progress.max) : 0;
 
 	return (
 		<>
@@ -109,9 +106,7 @@ export function ExpandSvLinksButton() {
 						"is-active": running || open,
 						"is-disabled": !running && !hasSelection,
 					})}
-					aria-label={
-						running ? t("Stop expanding links") : t("Expand Street View links")
-					}
+					aria-label={running ? t("Stop expanding links") : t("Expand Street View links")}
 					aria-pressed={running}
 					onClick={onToolbarClick}
 				>
@@ -126,7 +121,11 @@ export function ExpandSvLinksButton() {
 				}}
 			>
 				<DialogContent title={t("Expand Street View links")} className="expand-sv-links-dialog">
-					<p className="expand-sv-links-dialog__hint">{t("Crawl linked panoramas from the selection (Google, Baidu, Tencent, Yandex) and add them as new locations.")}</p>
+					<p className="expand-sv-links-dialog__hint">
+						{t(
+							"Crawl linked panoramas from the selection (Google, Baidu, Tencent, Yandex) and add them as new locations.",
+						)}
+					</p>
 					<label className="expand-sv-links-dialog__field">
 						<span>{t("Maximum locations to add")}</span>
 						<TextInput

@@ -110,13 +110,7 @@ export interface GeneratorTagSettings {
 	procdate: boolean;
 }
 
-export type StreetViewProvider =
-	| "google"
-	| "googleZoom"
-	| "apple"
-	| "yandex"
-	| "baidu"
-	| "tencent";
+export type StreetViewProvider = "google" | "googleZoom" | "apple" | "yandex" | "baidu" | "tencent";
 
 /** Google radius search and the photometa tile listing both speak Google pano ids. */
 export function isGoogleProvider(provider: StreetViewProvider): boolean {

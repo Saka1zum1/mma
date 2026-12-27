@@ -17,8 +17,7 @@ import type { PanoDateEntry } from "@/lib/sv/panoProvider";
 
 const TILE = 512;
 /** 1×1 transparent GIF — cancel in-flight Image.decode on abort. */
-const ABORT_IMG =
-	"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAI=";
+const ABORT_IMG = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAI=";
 
 const locationByPano = new Map<string, { lat: number; lng: number }>();
 const zoom0Cache = new Map<string, string>();
@@ -66,15 +65,8 @@ function thumbSubdomain(svid: string): number {
 }
 
 /** getThumbUrl(pano, level, x, y) */
-function tencentThumbAt(
-	svid: string,
-	level: number,
-	x: number,
-	y: number,
-): string {
-	const url = new URL(
-		TENCENT_THUMB_BASE.replace("{s}", String(thumbSubdomain(svid) % 4)),
-	);
+function tencentThumbAt(svid: string, level: number, x: number, y: number): string {
+	const url = new URL(TENCENT_THUMB_BASE.replace("{s}", String(thumbSubdomain(svid) % 4)));
 	url.searchParams.set("x", String(x));
 	url.searchParams.set("y", String(y));
 	url.searchParams.set("level", String(level));
@@ -154,9 +146,7 @@ export function rememberTencentMeta(meta: TencentPanoMeta): void {
 	}
 }
 
-export function getCachedTencentLocation(
-	svid: string,
-): { lat: number; lng: number } | null {
+export function getCachedTencentLocation(svid: string): { lat: number; lng: number } | null {
 	return locationByPano.get(stripTencent(svid)) ?? null;
 }
 
@@ -180,9 +170,7 @@ function createTileCanvas(): OffscreenCanvas | HTMLCanvasElement {
 	return c;
 }
 
-async function canvasToObjectUrl(
-	canvas: OffscreenCanvas | HTMLCanvasElement,
-): Promise<string> {
+async function canvasToObjectUrl(canvas: OffscreenCanvas | HTMLCanvasElement): Promise<string> {
 	if (canvas instanceof OffscreenCanvas) {
 		const blob = await canvas.convertToBlob({ type: "image/jpeg" });
 		return URL.createObjectURL(blob);
@@ -199,10 +187,7 @@ async function canvasToObjectUrl(
 /**
  * expandedThumbnails / getLevelZero: level-0 thumb (512×256) → 512×512 JPEG.
  */
-export async function buildExpandedZoom0(
-	svid: string,
-	signal?: AbortSignal,
-): Promise<string> {
+export async function buildExpandedZoom0(svid: string, signal?: AbortSignal): Promise<string> {
 	signal?.throwIfAborted();
 	const raw = stripTencent(svid);
 	const hit = zoom0Cache.get(raw);
@@ -273,11 +258,7 @@ async function getScaledFromUrl(url: string, signal?: AbortSignal): Promise<stri
 }
 
 /** getScaledThumbUrl(pano, x, signal) — parent thumb at level−1. */
-function getScaledThumbUrl(
-	svid: string,
-	x: number,
-	signal?: AbortSignal,
-): Promise<string> {
+function getScaledThumbUrl(svid: string, x: number, signal?: AbortSignal): Promise<string> {
 	return getScaledFromUrl(tencentThumbAt(svid, 1, x, 0), signal);
 }
 

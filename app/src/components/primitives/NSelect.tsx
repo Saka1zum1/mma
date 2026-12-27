@@ -12,7 +12,12 @@ export function NSelect({
 	return (
 		<select
 			{...props}
-			className={clsx("nselect", compact && "nselect--compact", limited && "nselect--limited", className)}
+			className={clsx(
+				"nselect",
+				compact && "nselect--compact",
+				limited && "nselect--limited",
+				className,
+			)}
 			onWheel={(e) => {
 				e.stopPropagation();
 				onWheel?.(e);

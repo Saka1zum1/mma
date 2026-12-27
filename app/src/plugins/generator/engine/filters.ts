@@ -115,7 +115,8 @@ export function passesDateFilters(
 		const fromDate = Date.parse(s.fromDate);
 		const toDate = Date.parse(s.toDate);
 		for (const entry of res.time) {
-			if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId)) continue;
+			if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId))
+				continue;
 			const iDate = entryMonth(entry);
 			if (iDate >= fromDate && iDate <= toDate) return "checkAll";
 		}
@@ -180,7 +181,8 @@ export function isPanoGood(pano: Pano, s: GeneratorSettings): boolean {
 
 	if (s.onlyOneInTimeframe && pano.time) {
 		for (const entry of pano.time) {
-			if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId)) continue;
+			if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId))
+				continue;
 			if (entry.panoId === pano.id) continue;
 			const iDate = entryMonth(entry);
 			if (iDate >= fromDate && iDate <= toDate) return false;
@@ -193,7 +195,8 @@ export function isPanoGood(pano: Pano, s: GeneratorSettings): boolean {
 		if (s.rejectGen1 && pano.cameraType === "gen1") return false;
 		let dateWithin = false;
 		for (const entry of pano.time) {
-			if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId)) continue;
+			if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId))
+				continue;
 			const iDate = entryMonth(entry);
 			if (iDate >= fromDate && iDate <= toDate) {
 				dateWithin = true;
@@ -215,7 +218,8 @@ export function isPanoGood(pano: Pano, s: GeneratorSettings): boolean {
 		if (s.checkAllDates) {
 			let dateWithin = false;
 			for (const entry of pano.time) {
-				if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId)) continue;
+				if (isGoogleProvider(s.provider) && s.rejectUnofficial && !isOfficialPano(entry.panoId))
+					continue;
 				if (!entry.date) continue;
 				const m = parseInt(entry.date.slice(5, 7));
 				const y = parseInt(entry.date.slice(0, 4));
@@ -272,10 +276,7 @@ function passesProviderFilters(pano: Pano, s: GeneratorSettings): boolean {
 		if (minutes < s.filterByMinutes.min || minutes > s.filterByMinutes.max) return false;
 	}
 
-	if (
-		s.filterByAltitude.enabled &&
-		(isGoogleProvider(s.provider) || s.provider === "baidu")
-	) {
+	if (s.filterByAltitude.enabled && (isGoogleProvider(s.provider) || s.provider === "baidu")) {
 		const alt = pano.altitude ?? 0;
 		if (alt < s.filterByAltitude.min || alt > s.filterByAltitude.max) return false;
 	}

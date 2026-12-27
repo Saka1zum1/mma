@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { autoTagNames, polygonTagName, providerSourceTag } from "@/plugins/generator/engine/autoTags";
+import {
+	autoTagNames,
+	polygonTagName,
+	providerSourceTag,
+} from "@/plugins/generator/engine/autoTags";
 import { addressRegion, googleCountry } from "@/plugins/generator/engine/panoModel";
 import { previousPanoId, updateTypeFromHeight } from "@/plugins/generator/engine/updateType";
-import { DEFAULT_SETTINGS, type GeneratedLocation, type GeneratorSettings } from "@/plugins/generator/engine/types";
+import {
+	DEFAULT_SETTINGS,
+	type GeneratedLocation,
+	type GeneratorSettings,
+} from "@/plugins/generator/engine/types";
 import type { Pano } from "@/plugins/generator/engine/panoModel";
 
 const OFFICIAL = "A".repeat(21) + "A";
@@ -75,7 +83,10 @@ describe("auto tags", () => {
 
 	it("omits a tag whose value is missing", () => {
 		expect(
-			autoTagNames(loc({ provider: "google", imageDate: null, country: null }), tagged({ year: true, month: true, country: true, panoId: true })),
+			autoTagNames(
+				loc({ provider: "google", imageDate: null, country: null }),
+				tagged({ year: true, month: true, country: true, panoId: true }),
+			),
 		).toEqual([]);
 	});
 
@@ -116,7 +127,11 @@ describe("tag fields", () => {
 		expect(previousPanoId(pano, true)).toBe(OLDER);
 		expect(previousPanoId({ time: [time[2]!] } as Pano, true)).toBeNull();
 		const unofficial = "CIHM" + "C".repeat(18);
-		expect(previousPanoId({ time: [{ panoId: unofficial, date: "2018-01" }, time[2]!] } as Pano, false)).toBe(unofficial);
-		expect(previousPanoId({ time: [{ panoId: unofficial, date: "2018-01" }, time[2]!] } as Pano, true)).toBeNull();
+		expect(
+			previousPanoId({ time: [{ panoId: unofficial, date: "2018-01" }, time[2]!] } as Pano, false),
+		).toBe(unofficial);
+		expect(
+			previousPanoId({ time: [{ panoId: unofficial, date: "2018-01" }, time[2]!] } as Pano, true),
+		).toBeNull();
 	});
 });

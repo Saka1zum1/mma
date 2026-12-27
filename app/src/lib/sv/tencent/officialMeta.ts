@@ -40,11 +40,7 @@ function imageKey(id: string): unknown[] {
 	return [OFFICIAL, id];
 }
 
-function imageLocation(
-	ll: unknown[],
-	pov: number[],
-	country = "CN",
-): unknown[] {
+function imageLocation(ll: unknown[], pov: number[], country = "CN"): unknown[] {
 	const a: unknown[] = [];
 	a[0] = ll;
 	a[2] = pov;
@@ -127,10 +123,7 @@ export function buildTargetOverlay(
 					bestD = d;
 				}
 			}
-			const xi = Math.min(
-				TARGET_OVERLAY_WIDTH - 1,
-				Math.round(x * TARGET_OVERLAY_WIDTH),
-			);
+			const xi = Math.min(TARGET_OVERLAY_WIDTH - 1, Math.round(x * TARGET_OVERLAY_WIDTH));
 			overlay[yi * TARGET_OVERLAY_WIDTH + xi] = best.index;
 		}
 	}
@@ -179,10 +172,7 @@ export function buildTencentImageMetadata(meta: TencentPanoMeta): unknown[] {
 			index = panoramas.length;
 			neighborIndex.set(l.svid, index);
 			panoramas.push(
-				linkedPanorama(
-					imageKey(prefixTencent(l.svid)),
-					imageLocation(latLng(l.lat, l.lng), [0]),
-				),
+				linkedPanorama(imageKey(prefixTencent(l.svid)), imageLocation(latLng(l.lat, l.lng), [0])),
 			);
 		}
 		links.push([index, linkProps(l.heading)]);

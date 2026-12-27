@@ -25,10 +25,7 @@ function imageDateKey(d: unknown): string {
 }
 
 /** `a`'s capture month is strictly after `b`'s. Undated coverage never counts as newer. */
-export function capturedAfter(
-	a: { imageDate?: unknown },
-	b: { imageDate?: unknown },
-): boolean {
+export function capturedAfter(a: { imageDate?: unknown }, b: { imageDate?: unknown }): boolean {
 	const da = imageDateKey(a.imageDate);
 	const db = imageDateKey(b.imageDate);
 	return da !== "" && da > db;

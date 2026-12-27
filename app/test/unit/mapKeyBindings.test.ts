@@ -145,11 +145,7 @@ describe("mergedKeyBindings", () => {
 	});
 
 	it("appends global copy bindings after the map's own", () => {
-		const merged = mergedKeyBindings(
-			[mapCopy("a", "1")],
-			[mapCopy("b", "2")],
-			"current",
-		);
+		const merged = mergedKeyBindings([mapCopy("a", "1")], [mapCopy("b", "2")], "current");
 		expect(merged.map((b) => (b.action.type === "copyToMap" ? b.action.mapId : ""))).toEqual([
 			"a",
 			"b",

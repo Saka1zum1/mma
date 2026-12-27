@@ -123,9 +123,7 @@ export class LookaroundApi {
 			const res = await fetchRead(url, 45_000);
 			if (!res.ok) {
 				const body = await res.text().catch(() => "");
-				throw new Error(
-					`Closest pano HTTP ${res.status}${body ? `: ${body.slice(0, 160)}` : ""}`,
-				);
+				throw new Error(`Closest pano HTTP ${res.status}${body ? `: ${body.slice(0, 160)}` : ""}`);
 			}
 			const panos = parseServerJson<LookaroundPano[]>(await res.text()).map(
 				fixProjectionIfNecessary,

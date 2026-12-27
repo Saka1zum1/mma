@@ -16,9 +16,7 @@ export function petalTileUrl(
 	return `https://maprastertile-drcn.dbankcdn.cn/display-service/v1/online-render/getTile/${PETAL_TILE_VERSION}/${z}/${x}/${y}/?language=${language}&p=46&scale=2&mapType=ROADMAP&presetStyleId=standard&pattern=JPG&key=${PETAL_TILE_KEY}`;
 }
 
-export function createpetalBasemapLayer(
-	language: petalBasemapLanguage,
-): google.maps.ImageMapType {
+export function createpetalBasemapLayer(language: petalBasemapLanguage): google.maps.ImageMapType {
 	return new google.maps.ImageMapType({
 		name: "Petal basemap",
 		alt: "Petal map",

@@ -104,7 +104,9 @@ export interface SavedSequence {
 }
 
 /** Migrate older persisted settings shapes. */
-export function normalizeSettings(raw: Partial<HyperlapseSettings> | null | undefined): HyperlapseSettings {
+export function normalizeSettings(
+	raw: Partial<HyperlapseSettings> | null | undefined,
+): HyperlapseSettings {
 	const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
 	// Legacy boolean flags → lookMode
 	const legacy = raw as Partial<HyperlapseSettings> & {
@@ -123,7 +125,9 @@ export function normalizeSettings(raw: Partial<HyperlapseSettings> | null | unde
 }
 
 /** Normalized POV fields for a frame (legacy `heading`-only snapshots included). */
-export function normalizeFramePov(meta: Pick<HyperlapseFrameMeta, "heading" | "drivingDirection" | "textureCenterHeading">) {
+export function normalizeFramePov(
+	meta: Pick<HyperlapseFrameMeta, "heading" | "drivingDirection" | "textureCenterHeading">,
+) {
 	const drivingDirection = normHeading(meta.drivingDirection ?? meta.heading);
 	// MMA equirects align texture center with driving direction when metadata is present.
 	const textureCenterHeading = normHeading(

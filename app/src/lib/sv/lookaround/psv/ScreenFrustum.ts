@@ -22,14 +22,8 @@ export class ScreenFrustum {
 		const camera = this.psv.renderer.camera;
 		camera.updateMatrix();
 		camera.updateMatrixWorld();
-		this.projScreenMatrix.multiplyMatrices(
-			camera.projectionMatrix,
-			camera.matrixWorldInverse,
-		);
-		this.projScreenMatrix.multiplyMatrices(
-			this.projScreenMatrix,
-			new Matrix4().makeRotationY(yaw),
-		);
+		this.projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+		this.projScreenMatrix.multiplyMatrices(this.projScreenMatrix, new Matrix4().makeRotationY(yaw));
 		this.frustum.setFromProjectionMatrix(this.projScreenMatrix);
 	}
 }

@@ -201,8 +201,7 @@ export class LookAroundAdapter extends AbstractAdapter<
 			});
 
 			if (i > 0 && i < Face.Top) {
-				const overlap =
-					params[i - 1]!.phiStart + params[i - 1]!.phiLength - params[i]!.phiStart;
+				const overlap = params[i - 1]!.phiStart + params[i - 1]!.phiLength - params[i]!.phiStart;
 				params[i - 1]!.phiLength -= overlap;
 			}
 
@@ -314,11 +313,7 @@ export class LookAroundAdapter extends AbstractAdapter<
 		for (const faceIdx of faces) {
 			const mat = (this.mesh.material as CrossfadeMaterial[])[faceIdx]!;
 			const tex = mat.uniforms.texture1.value;
-			if (
-				tex &&
-				(tex.userData.zoom as number) > zoom &&
-				!tex.userData.refreshing
-			) {
+			if (tex && (tex.userData.zoom as number) > zoom && !tex.userData.refreshing) {
 				tex.userData.refreshing = true;
 				const oldUrl = tex.userData.url as string;
 				void this.loadOneTexture(zoom, faceIdx).then((texture) => {
@@ -404,9 +399,7 @@ export class LookAroundAdapter extends AbstractAdapter<
 		if (this.navigationCrossfadeDuration < 1) return;
 		const psvCanvas = document.querySelector(".psv-canvas") as HTMLCanvasElement | null;
 		if (!psvCanvas) return;
-		const crossfadeCanvas = document.querySelector(
-			"#crossfade-canvas",
-		) as HTMLCanvasElement | null;
+		const crossfadeCanvas = document.querySelector("#crossfade-canvas") as HTMLCanvasElement | null;
 		if (!crossfadeCanvas) return;
 
 		crossfadeCanvas.width = psvCanvas.clientWidth;
@@ -431,9 +424,7 @@ export class LookAroundAdapter extends AbstractAdapter<
 				window.clearInterval(interval);
 				return;
 			}
-			crossfadeCanvas.style.opacity = String(
-				1 - elapsed / this.navigationCrossfadeDuration,
-			);
+			crossfadeCanvas.style.opacity = String(1 - elapsed / this.navigationCrossfadeDuration);
 		}, 16.6666);
 	}
 }

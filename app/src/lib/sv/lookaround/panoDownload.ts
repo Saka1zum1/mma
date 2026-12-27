@@ -108,12 +108,7 @@ function equilibRotation(yaw: number, pitch: number, roll: number): number[] {
  *        dir = (cosφ cosθ, cosφ sinθ, sinφ)
  * Sample: M = R @ dir; θ=atan2(My,Mx); φ=asin(Mz)
  */
-function equi2EquiRotate(
-	src: ImageData,
-	yaw: number,
-	pitch: number,
-	roll: number,
-): ImageData {
+function equi2EquiRotate(src: ImageData, yaw: number, pitch: number, roll: number): ImageData {
 	const w = src.width;
 	const h = src.height;
 	const out = new ImageData(w, h);
@@ -185,12 +180,7 @@ function projectTopOrBottomFace(
 	lctx.drawImage(face, x, y, faceWidth, faceHeight);
 	const srcData = lctx.getImageData(0, 0, fullWidth, fullHeight);
 
-	const rotated = equi2EquiRotate(
-		srcData,
-		-(cam.yaw ?? 0),
-		cam.pitch ?? 0,
-		cam.roll ?? 0,
-	);
+	const rotated = equi2EquiRotate(srcData, -(cam.yaw ?? 0), cam.pitch ?? 0, cam.roll ?? 0);
 
 	// Alpha-composite onto destination (streetlevel paste with mask)
 	const dest = dst.getImageData(0, 0, fullWidth, fullHeight);
@@ -246,10 +236,7 @@ function pasteSideFace(
 /**
  * streetlevel to_equirectangular — canvas from face width, not Google worldSize.
  */
-export function facesToEquirect(
-	faces: ImageBitmap[],
-	cams: FaceCam[],
-): HTMLCanvasElement | null {
+export function facesToEquirect(faces: ImageBitmap[], cams: FaceCam[]): HTMLCanvasElement | null {
 	if (faces.length < NUM_FACES || cams.length < NUM_FACES) return null;
 	const faceSize = faces[0]?.width ?? 0;
 	if (faceSize <= 0) return null;
@@ -297,10 +284,7 @@ async function loadFaces(
 	return results as ImageBitmap[];
 }
 
-async function resolvePano(
-	loc: Location,
-	panoId: string,
-): Promise<LookaroundPano | null> {
+async function resolvePano(loc: Location, panoId: string): Promise<LookaroundPano | null> {
 	return resolvePanoForLocation(loc.lat, loc.lng, panoId, META_OPEN);
 }
 

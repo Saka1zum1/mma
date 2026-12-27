@@ -1,4 +1,11 @@
-import { fetchBounds, packedPositions, panelSize, pluginSetting, sampleColumns, useJob } from "./runtime";
+import {
+	fetchBounds,
+	packedPositions,
+	panelSize,
+	pluginSetting,
+	sampleColumns,
+	useJob,
+} from "./runtime";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type React from "react";
 import { ScatterplotLayer } from "@deck.gl/layers";

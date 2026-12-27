@@ -72,10 +72,7 @@ export async function stitchTencentPano(
 		for (let x = 0; x < FULL_COLS; x += 1) {
 			loads.push(
 				(async () => {
-					const bmp = await fetchTencentBitmap(
-						tencentPanoTileUrl(svid, TILE_LEVEL, x, y),
-						signal,
-					);
+					const bmp = await fetchTencentBitmap(tencentPanoTileUrl(svid, TILE_LEVEL, x, y), signal);
 					if (!bmp) return;
 					ctx.drawImage(bmp, x * TILE, y * TILE, TILE, TILE);
 					bmp.close();

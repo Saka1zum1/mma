@@ -47,6 +47,7 @@ import { Slider } from "@/components/primitives/Slider";
 import { PolygonTools } from "@/components/editor/PolygonTools";
 
 import { SearchControl } from "@/components/editor/map/SearchControl";
+import { PegmanControl } from "@/components/editor/map/PegmanControl";
 import type { ParsedLocation } from "@/lib/data/importExport";
 import { MapTypeDropdown, MapSettingsDropdown } from "@/components/editor/map/MapSettingsPanel";
 import { CUSTOM_STYLES_KEY, type CustomStyle } from "@/lib/geo/mapStack";
@@ -489,6 +490,28 @@ export function MapEmbed({
 					className="embed-controls__control"
 					style={fullscreenMap ? { left: 0, bottom: 10 } : { right: 0, bottom: 10 }}
 				>
+					{host && (
+						<PegmanControl
+							host={host}
+							coverageVisible={svLayerOpacity(prefs) > 0}
+							measuring={isMeasuring}
+							showPreviews={showPreviews}
+						onToggleCoverage={() => {
+							// Pegman toggle: direct visibility switch, never touches opacityToggleMode.
+							// When turning on, always restore opacity to 1 so coverage is fully visible.
+							setPrefs((p) => {
+								const on = svLayerOpacity(p) > 0;
+								return on
+									? { ...p, svVisible: false }
+									: { ...p, svVisible: true, svOpacity: 1 };
+							});
+						}}
+						onShowCoverage={() =>
+							setPrefs((p) => ({ ...p, svVisible: true, svOpacity: 1 }))
+						}
+							onRestoreCoverage={(visible) => setPrefs((p) => ({ ...p, svVisible: visible }))}
+						/>
+					)}
 					<div className="map-control map-control--button white">
 						<Tooltip content={t("Zoom in")} side="left">
 							<button onClick={zoomIn} aria-label={t("Zoom in")}>

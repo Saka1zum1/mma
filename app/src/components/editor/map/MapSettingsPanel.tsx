@@ -9,7 +9,12 @@ import {
 	VECTOR_STYLE_KEYS,
 	VECTOR_STYLE_LABELS,
 } from "@/lib/geo/mapStyles";
-import { MAP_TYPES, MAP_TYPE_LABELS, type ClickMode, type MapEmbedPrefs } from "@/store/mapEmbedPrefs";
+import {
+	MAP_TYPES,
+	MAP_TYPE_LABELS,
+	type ClickMode,
+	type MapEmbedPrefs,
+} from "@/store/mapEmbedPrefs";
 import { Icon } from "@/components/primitives/Icon";
 import { mdiCogOutline } from "@mdi/js";
 import type { MapTypeKey, SvCoverageType, MarkerStyle } from "@/types";
@@ -20,7 +25,8 @@ import { Slider } from "@/components/primitives/Slider";
 import { hexToRgbObj, rgbToHex, resolveSvColorHex } from "@/lib/util/color";
 import { useMapSetting } from "@/store/useMapSetting";
 import { distanceUnit } from "@/lib/util/format";
-import { useSetting } from "@/store/settings";
+import { setSetting, useSetting } from "@/store/settings";
+import { PEGMAN_SKINS } from "@/lib/map/pegman/sprites";
 import { t } from "@/lib/i18n";
 
 export interface LayerConfig {
@@ -379,6 +385,7 @@ export function MapSettingsDropdown({
 	const [searchRadius, setSearchRadius] = useMapSetting("searchRadius");
 	const [isOpen, setIsOpen] = useState(false);
 	const containerRef = useRef<HTMLDivElement>(null);
+	const pegmanStyle = useSetting("pegmanStyle");
 
 	useClickOutside(containerRef, () => setIsOpen(false), isOpen);
 	useCloseOnEscape(() => setIsOpen(false), isOpen);
@@ -490,6 +497,21 @@ export function MapSettingsDropdown({
 								<option value="pin">{t("Pin")}</option>
 								<option value="circle">{t("Circle")}</option>
 								<option value="arrow">{t("Camera direction arrow")}</option>
+							</NSelect>
+						</label>
+						<label className="settings-popup__item settings-popup__select">
+							{t("Pegman style:")}{" "}
+							<NSelect
+								className="nselect--compact"
+								limited
+								value={pegmanStyle}
+								onChange={(e) => setSetting("pegmanStyle", e.target.value)}
+							>
+								{PEGMAN_SKINS.map((skin) => (
+									<option key={skin.id} value={skin.id}>
+										{t(skin.label)}
+									</option>
+								))}
 							</NSelect>
 						</label>
 						<label className="settings-popup__item settings-popup__slider">

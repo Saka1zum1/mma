@@ -116,7 +116,7 @@ export async function createLocationAtLatLng(
 	lat: number,
 	lng: number,
 	zoom: number,
-	opts?: { container?: HTMLElement | null },
+	opts?: { container?: HTMLElement | null; silent?: boolean },
 ): Promise<Location | null> {
 	const area = getMapState().workArea;
 	if (area === "plugin" || area === "import" || area === "diff" || area === "providers")
@@ -155,7 +155,8 @@ export async function createLocationAtLatLng(
 	const tryGoogle = alts.length === 0 || fallbackToGoogle;
 	if (!tryGoogle) {
 		t.end();
-		if (opts?.container) toast(tr("No coverage found at this location."), 1500, opts.container);
+		if (!opts?.silent && opts?.container)
+			toast(tr("No coverage found at this location."), 1500, opts.container);
 		return null;
 	}
 
@@ -171,7 +172,8 @@ export async function createLocationAtLatLng(
 	t.step("google");
 	if (!loc) {
 		t.end();
-		if (opts?.container) toast(tr("No coverage found at this location."), 1500, opts.container);
+		if (!opts?.silent && opts?.container)
+			toast(tr("No coverage found at this location."), 1500, opts.container);
 		return null;
 	}
 	loc.provider = loc.provider ?? "google";

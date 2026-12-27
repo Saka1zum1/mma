@@ -5,11 +5,7 @@
  * by pano-id prefix. New providers (any region) register here the same way.
  */
 import type { Location } from "@/bindings.gen";
-import {
-	fetchBaiduMeta,
-	resolveBaiduNear,
-	type BaiduPanoMeta,
-} from "@/lib/sv/baidu/api";
+import { fetchBaiduMeta, resolveBaiduNear, type BaiduPanoMeta } from "@/lib/sv/baidu/api";
 import { buildBaiduExtra } from "@/lib/sv/baidu/panoExtra";
 import { supportsBaiduAt } from "@/lib/sv/baidu/chinaPolygon";
 import { isBaiduPanoId, stripBaidu, prefixBaidu } from "@/lib/sv/baidu/prefix";
@@ -24,11 +20,7 @@ import {
 	rememberBaiduMeta,
 } from "@/lib/sv/baidu/service";
 import { baiduDateToUnix } from "@/lib/sv/baidu/panoExtra";
-import {
-	fetchTencentMeta,
-	resolveTencentNear,
-	type TencentPanoMeta,
-} from "@/lib/sv/tencent/api";
+import { fetchTencentMeta, resolveTencentNear, type TencentPanoMeta } from "@/lib/sv/tencent/api";
 import { buildTencentExtra } from "@/lib/sv/tencent/panoExtra";
 import { isTencentPanoId, stripTencent, prefixTencent } from "@/lib/sv/tencent/prefix";
 import {
@@ -71,22 +63,13 @@ export interface InjectAdapter {
 	/** Handle legacy JSONP GetMetadata; returns payload or null. */
 	handleLegacyGetMetadata(ids: string[]): Promise<unknown | null>;
 	/** Rewrite a Google tile URL for a prefixed panoid. */
-	rewriteTile(
-		panoId: string,
-		zoom: number,
-		x: number,
-		y: number,
-	): string | Promise<string> | null;
+	rewriteTile(panoId: string, zoom: number, x: number, y: number): string | Promise<string> | null;
 	/**
 	 * Participate in blank-click / SIS races when enabled.
 	 * `radiusM` is Google SingleImageSearch's search radius (meters) when racing SIS.
 	 * Omit for providers that use a separate PanoProvider (e.g. Apple, Yandex).
 	 */
-	resolveNear?(
-		lat: number,
-		lng: number,
-		radiusM?: number,
-	): Promise<InjectRaceHit | null>;
+	resolveNear?(lat: number, lng: number, radiusM?: number): Promise<InjectRaceHit | null>;
 	/** Geographic gate for SIS fallback (optional). */
 	supportsAt?(lng: number, lat: number): boolean;
 }
@@ -107,9 +90,7 @@ export function getInjectAdapters(): InjectAdapter[] {
 
 /** Enabled adapters that can resolve a nearby pano for map click / SIS. */
 export function getRaceableInjectAdapters(): InjectAdapter[] {
-	return getInjectAdapters().filter(
-		(a) => a.resolveNear != null && isProviderEnabled(a.id),
-	);
+	return getInjectAdapters().filter((a) => a.resolveNear != null && isProviderEnabled(a.id));
 }
 
 export function isInjectProviderId(id: string): id is AltSvProviderId {

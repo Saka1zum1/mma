@@ -79,9 +79,7 @@ export function LearnableMetaCluePanel({
 				</a>
 			</header>
 			{clue === "loading" && <p className="lg-lm-clue__status">{t("Loading clue…")}</p>}
-			{clue === "empty" && (
-				<p className="lg-lm-clue__status">{t("No clue for this panorama.")}</p>
-			)}
+			{clue === "empty" && <p className="lg-lm-clue__status">{t("No clue for this panorama.")}</p>}
 			{clue === "error" && (
 				<p className="lg-lm-clue__status">{t("Could not load the Learnable Meta clue.")}</p>
 			)}
@@ -103,9 +101,7 @@ export function LearnableMetaCluePanel({
 								<div className="lg-lm-clue__nav">
 									<button
 										type="button"
-										onClick={() =>
-											setImageIndex((i) => (i + images.length - 1) % images.length)
-										}
+										onClick={() => setImageIndex((i) => (i + images.length - 1) % images.length)}
 									>
 										‹
 									</button>

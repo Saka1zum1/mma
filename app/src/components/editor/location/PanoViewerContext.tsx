@@ -1,10 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-	useMapState,
-	getMapState,
-	updateLocations,
-} from "@/store/useMapStore";
+	createContext,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ReactNode,
+} from "react";
+import { useMapState, getMapState, updateLocations } from "@/store/useMapStore";
 import { useSetting } from "@/store/settings";
 import { createSyncStore } from "@/lib/util/syncStore";
 import { hasLoadAsPanoId } from "@/types";
@@ -72,8 +76,7 @@ export function PanoViewerProvider({ children }: { children: ReactNode }) {
 	const [coverageDefaultDate, setCoverageDefaultDate] = useState<Date | null>(null);
 
 	const provider = location ? findPanoProvider(location) : null;
-	const injectProvider =
-		location != null ? getLocationProvider(location) : ("google" as const);
+	const injectProvider = location != null ? getLocationProvider(location) : ("google" as const);
 	const isInjectAlt = injectProvider === "baidu" || injectProvider === "tencent";
 	const spawnPanoId = location
 		? injectProvider === "baidu"
@@ -115,20 +118,11 @@ export function PanoViewerProvider({ children }: { children: ReactNode }) {
 	const dateTimezone = useSetting("dateTimezone");
 
 	const defaultDateFromExtra =
-		typeof location?.extra?.datetime === "number"
-			? new Date(location.extra.datetime * 1000)
-			: null;
+		typeof location?.extra?.datetime === "number" ? new Date(location.extra.datetime * 1000) : null;
 	const defaultDate = coverageDefaultDate ?? defaultDateFromExtra;
 
 	const dateState = useMemo(
-		() =>
-			derivePanoDateState(
-				panoDates,
-				selectedPanoId,
-				currentPano,
-				defaultPanoId,
-				defaultDate,
-			),
+		() => derivePanoDateState(panoDates, selectedPanoId, currentPano, defaultPanoId, defaultDate),
 		[panoDates, selectedPanoId, currentPano, defaultPanoId, defaultDate],
 	);
 	const exactDate = useExactDate(

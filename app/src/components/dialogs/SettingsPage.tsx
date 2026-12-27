@@ -86,6 +86,7 @@ import { errText } from "@/lib/util/util";
 import { useMapState } from "@/store/useMapStore";
 import type { MapSettings } from "@/bindings.gen";
 import { Trans } from "@/components/primitives/Trans";
+import { PEGMAN_SKINS } from "@/lib/map/pegman/sprites";
 import { collectDiagnostics } from "@/lib/diagnostics";
 import { bytesToHex } from "@/lib/util/color";
 
@@ -615,6 +616,30 @@ function MapBody() {
 				label={t("Enter opens location at map center")}
 				description={t("With no location open, Enter opens the location at the center of the map.")}
 			/>
+			<SettingRow
+				setting="showPegman"
+				label={t("Show Pegman")}
+			/>
+			{s.showPegman && (
+				<SettingRow
+					sub
+					label={t("Pegman style")}
+					control={
+						<NSelect
+							className="nselect--compact"
+							limited
+							value={s.pegmanStyle}
+							onChange={(e) => setSetting("pegmanStyle", e.target.value)}
+						>
+							{PEGMAN_SKINS.map((skin) => (
+								<option key={skin.id} value={skin.id}>
+									{t(skin.label)}
+								</option>
+							))}
+						</NSelect>
+					}
+				/>
+			)}
 
 			<GroupHeading>{t("Markers")}</GroupHeading>
 			<SettingRow
@@ -878,63 +903,63 @@ function EditingBody() {
 	return (
 		<>
 			<SettingsGroup title={t("Tags")}>
-			<SettingRow
-				label={t("View mode")}
-				keywords={optionLabels(TAG_VIEW_MODES)}
-				control={<SettingSelect setting="tagViewMode" options={TAG_VIEW_MODES} />}
-			/>
-			{s.tagViewMode === "tree" && (
-				<>
-					<SettingRow
-						sub
-						label={t("Folder color")}
-						control={
-							<span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-								<SettingSelect setting="tagFolderColorMode" options={TAG_FOLDER_COLOR_MODES} />
-								{s.tagFolderColorMode === "direct" && (
-									<ColorPicker
-										color={s.tagFolderColor}
-										onChange={(color) => setSetting("tagFolderColor", color)}
-										ariaLabel={t("Default folder color")}
-									/>
-								)}
-							</span>
-						}
-					/>
-					<SettingRow
-						sub
-						setting="truncateTagPaths"
-						label={t("Truncate tag names to shortest unique path")}
-					/>
-				</>
-			)}
-			<SettingRow setting="animateTagReorder" label={t("Animate tags during drag reorder")} />
-			<SettingRow
-				label={t("Tag gap")}
-				control={
-					<SettingSlider
-						value={s.tagGap}
-						min={0}
-						max={16}
-						step={1}
-						onChange={(v) => setSetting("tagGap", v)}
-						format={(v) => `${v}px`}
-					/>
-				}
-			/>
-			<SettingRow
-				label={t("Suggestions shown")}
-				control={
-					<SettingSlider
-						value={limitIndex}
-						min={0}
-						max={TAG_SUGGESTION_LIMITS.length - 1}
-						step={1}
-						onChange={(v) => setSetting("tagSuggestionLimit", TAG_SUGGESTION_LIMITS[v])}
-						format={() => (s.tagSuggestionLimit === 0 ? t("All") : String(s.tagSuggestionLimit))}
-					/>
-				}
-			/>
+				<SettingRow
+					label={t("View mode")}
+					keywords={optionLabels(TAG_VIEW_MODES)}
+					control={<SettingSelect setting="tagViewMode" options={TAG_VIEW_MODES} />}
+				/>
+				{s.tagViewMode === "tree" && (
+					<>
+						<SettingRow
+							sub
+							label={t("Folder color")}
+							control={
+								<span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+									<SettingSelect setting="tagFolderColorMode" options={TAG_FOLDER_COLOR_MODES} />
+									{s.tagFolderColorMode === "direct" && (
+										<ColorPicker
+											color={s.tagFolderColor}
+											onChange={(color) => setSetting("tagFolderColor", color)}
+											ariaLabel={t("Default folder color")}
+										/>
+									)}
+								</span>
+							}
+						/>
+						<SettingRow
+							sub
+							setting="truncateTagPaths"
+							label={t("Truncate tag names to shortest unique path")}
+						/>
+					</>
+				)}
+				<SettingRow setting="animateTagReorder" label={t("Animate tags during drag reorder")} />
+				<SettingRow
+					label={t("Tag gap")}
+					control={
+						<SettingSlider
+							value={s.tagGap}
+							min={0}
+							max={16}
+							step={1}
+							onChange={(v) => setSetting("tagGap", v)}
+							format={(v) => `${v}px`}
+						/>
+					}
+				/>
+				<SettingRow
+					label={t("Suggestions shown")}
+					control={
+						<SettingSlider
+							value={limitIndex}
+							min={0}
+							max={TAG_SUGGESTION_LIMITS.length - 1}
+							step={1}
+							onChange={(v) => setSetting("tagSuggestionLimit", TAG_SUGGESTION_LIMITS[v])}
+							format={() => (s.tagSuggestionLimit === 0 ? t("All") : String(s.tagSuggestionLimit))}
+						/>
+					}
+				/>
 			</SettingsGroup>
 
 			<GroupHeading>{t("Seen")}</GroupHeading>

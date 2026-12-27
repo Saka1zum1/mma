@@ -747,7 +747,7 @@ function EditTagDialog({
 						</Button>
 						{(holderTag || globalConflicts.length > 0) && (
 							<p className="edit-tag-modal__hotkey-note">
-								{holderTag && <>{t("Takes the key from \"{name}\".", { name: holderTag.name })} </>}
+								{holderTag && <>{t('Takes the key from "{name}".', { name: holderTag.name })} </>}
 								{globalConflicts.length > 0 && (
 									<>
 										{t('Overrides "{label}" while this map is open.', {
@@ -799,7 +799,7 @@ function VirtualTagDialog({
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<DialogContent title={t("Edit folder \"{name}\"", { name: segment })}>
+			<DialogContent title={t('Edit folder "{name}"', { name: segment })}>
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();
@@ -916,7 +916,7 @@ function NewTagDialog({
 								color: "var(--destructive)",
 							}}
 						>
-							{collision ? t("\"{path}\" already exists in the tree", { path: trimmed }) : ""}
+							{collision ? t('"{path}" already exists in the tree', { path: trimmed }) : ""}
 						</span>
 					</div>
 					<div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
@@ -968,7 +968,7 @@ function NewFolderDialog({
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent
-				title={parentPath ? t("New folder in \"{parent}\"", { parent: parentPath }) : t("New folder")}
+				title={parentPath ? t('New folder in "{parent}"', { parent: parentPath }) : t("New folder")}
 			>
 				<form
 					onSubmit={(e) => {
@@ -993,7 +993,7 @@ function NewFolderDialog({
 								color: "var(--destructive)",
 							}}
 						>
-							{collision ? t("\"{path}\" already exists in the tree", { path }) : ""}
+							{collision ? t('"{path}" already exists in the tree', { path }) : ""}
 						</span>
 					</div>
 					<div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
@@ -1061,7 +1061,7 @@ function AddAliasDialog({
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<DialogContent title={t("Alias \"{name}\"", { name: segment })}>
+			<DialogContent title={t('Alias "{name}"', { name: segment })}>
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();
@@ -1086,7 +1086,7 @@ function AddAliasDialog({
 						<span style={{ fontSize: "0.85em", opacity: 0.7 }}>
 							{collision ? (
 								<span style={{ color: "var(--destructive)" }}>
-									{t("\"{path}\" already exists in the tree", { path: aliasPath })}
+									{t('"{path}" already exists in the tree', { path: aliasPath })}
 								</span>
 							) : (
 								t("Appears as {path}", { path: aliasPath })

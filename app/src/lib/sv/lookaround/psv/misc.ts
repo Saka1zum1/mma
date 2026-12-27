@@ -50,9 +50,7 @@ export function fixProjectionIfNecessary(pano: LookaroundPano): LookaroundPano {
 		pano.timestamp < 1_704_067_200_000 &&
 		pano.timezone !== "Europe/Zurich"
 	) {
-		next = cams.map((c, i) =>
-			i < 4 ? { ...c, cy: 0.27488935, fovH: 1.6144296 } : c,
-		);
+		next = cams.map((c, i) => (i < 4 ? { ...c, cy: 0.27488935, fovH: 1.6144296 } : c));
 	} else if (
 		pano.coverageType === CoverageType.Car &&
 		pano.lat > 29.640968 &&
@@ -63,9 +61,7 @@ export function fixProjectionIfNecessary(pano: LookaroundPano): LookaroundPano {
 		pano.timestamp > 1_706_749_261_000 &&
 		pano.timestamp < 1_711_933_261_000
 	) {
-		next = cams.map((c, i) =>
-			i < 4 ? { ...c, cy: 0.305432619, fovH: 1.832595715 } : c,
-		);
+		next = cams.map((c, i) => (i < 4 ? { ...c, cy: 0.305432619, fovH: 1.832595715 } : c));
 	}
 
 	return next === cams ? pano : { ...pano, cameraMetadata: next };

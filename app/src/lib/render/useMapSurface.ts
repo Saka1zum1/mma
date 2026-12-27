@@ -33,6 +33,9 @@ export interface MapSurfaceOpts {
 	keyboardNav?: boolean;
 	// Pre-created overlay to reuse across mounts (won't be finalized on cleanup).
 	overlay?: DeckOverlayHandle;
+	// Hide the live viewer outline marker (minimap Pegman replaces it).
+	// The saved-location pin is kept visible.
+	hideTrailMarker?: boolean;
 }
 
 // The one map surface, shared by the editor map and the minimap: creates the deck overlay
@@ -85,6 +88,7 @@ export function useMapSurface(
 			polygonGeomCache: polygonGeomCache.current,
 			freehandPath: opts.freehandPathRef?.current ?? null,
 			polygonVertices: opts.polygonVerticesRef?.current ?? null,
+			hideTrailMarker: opts.hideTrailMarker,
 		});
 		overlay.setProps({
 			layers,
@@ -114,6 +118,7 @@ export function useMapSurface(
 		opts.onError,
 		opts.freehandPathRef,
 		opts.polygonVerticesRef,
+		opts.hideTrailMarker,
 	]);
 
 	// Latest rebuild, so overlay creation paints the first frame with current values.

@@ -23,7 +23,10 @@ function drivingDirectionOf(loc: Location): number {
 /** World heading at the center of the stitched equirect (matches panoDownload perspective math). */
 function textureCenterHeadingOf(loc: Location): number {
 	const extra = loc.extra as { drivingDirection?: number; textureCenterHeading?: number } | null;
-	if (typeof extra?.textureCenterHeading === "number" && Number.isFinite(extra.textureCenterHeading)) {
+	if (
+		typeof extra?.textureCenterHeading === "number" &&
+		Number.isFinite(extra.textureCenterHeading)
+	) {
 		return ((extra.textureCenterHeading % 360) + 360) % 360;
 	}
 	if (typeof extra?.drivingDirection === "number" && Number.isFinite(extra.drivingDirection)) {

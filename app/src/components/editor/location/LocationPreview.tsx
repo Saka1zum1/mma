@@ -57,7 +57,13 @@ import {
 } from "@/store/settings";
 import { PluginLocationPanels } from "@/plugins/PluginPanels";
 import { relativeTime } from "@/lib/util/format";
-import { type PanoReference, resolvePano, fetchPanoData, parsePanoDate, showToast } from "@/lib/sv/lookup";
+import {
+	type PanoReference,
+	resolvePano,
+	fetchPanoData,
+	parsePanoDate,
+	showToast,
+} from "@/lib/sv/lookup";
 import { isOfficialPano } from "@/lib/sv/panoId";
 import { enrich, type EnrichLanding } from "@/lib/sv/enrich";
 import { FullscreenMiniMap } from "@/components/editor/location/FullscreenMiniMap";
@@ -74,10 +80,7 @@ import {
 	exitFullscreenMap,
 } from "./fullscreenModeState";
 import { providerEntriesToPanoDates } from "./panoDate";
-import {
-	applyViewportLock,
-	getViewportLockInfo,
-} from "@/lib/sv/viewportLock";
+import { applyViewportLock, getViewportLockInfo } from "@/lib/sv/viewportLock";
 import { resetTrail, pushTrail, clearTrail, faceTrail } from "@/lib/sv/svTrail";
 import {
 	singletonPano,
@@ -103,11 +106,7 @@ import { getLocationProvider } from "@/lib/sv/providers/types";
 import { ensureProviderEnabled } from "@/lib/sv/providers/settings";
 import { stripBaidu, isBaiduPanoId } from "@/lib/sv/baidu/prefix";
 import { buildBaiduExtra } from "@/lib/sv/baidu/panoExtra";
-import {
-	baiduSaveExtra,
-	baiduSpawnPanoId,
-	loadBaiduDateEntries,
-} from "@/lib/sv/baidu/session";
+import { baiduSaveExtra, baiduSpawnPanoId, loadBaiduDateEntries } from "@/lib/sv/baidu/session";
 import { stripTencent, isTencentPanoId } from "@/lib/sv/tencent/prefix";
 import { buildTencentExtra } from "@/lib/sv/tencent/panoExtra";
 import {
@@ -186,7 +185,13 @@ const TagEditor = memo(function TagEditor({
 	};
 
 	if (isImport) {
-		return <p>{t("This location is still being imported and cannot be modified. Complete the import before making changes.")}</p>;
+		return (
+			<p>
+				{t(
+					"This location is still being imported and cannot be modified. Complete the import before making changes.",
+				)}
+			</p>
+		);
 	}
 
 	return (
@@ -325,8 +330,7 @@ export function LocationPreview() {
 		if (geoResult) seenUpdateGeo(geoResult);
 	}, [geoResult]);
 	const appSettings = useSettings();
-	const chipMode =
-		appSettings.fullscreenMap && appSettings.showFullscreenMiniLocationPreview;
+	const chipMode = appSettings.fullscreenMap && appSettings.showFullscreenMiniLocationPreview;
 	const bottomTrayRef = useRef<HTMLDivElement>(null);
 	// Written straight to the CSS var, not through state: the tray animates its height, so
 	// this fires every frame and a re-render per frame would leave the chrome lagging behind.
@@ -424,9 +428,7 @@ export function LocationPreview() {
 			// Seed altitude from location.extra before the async open() resolves —
 			// coordinate-control reads the module store, not React state.
 			const seedAlt = location.extra?.altitude;
-			setPanoAltitude(
-				typeof seedAlt === "number" && Number.isFinite(seedAlt) ? seedAlt : null,
-			);
+			setPanoAltitude(typeof seedAlt === "number" && Number.isFinite(seedAlt) ? seedAlt : null);
 			if (singletonPano) singletonPano.setVisible(false);
 			const host = panoContainerRef.current;
 			const toastHost = fullscreenContainerRef.current ?? host;
@@ -466,10 +468,7 @@ export function LocationPreview() {
 						if (typeof active?.extra?.imageDate === "string") {
 							imageDate = active.extra.imageDate;
 						} else if (typeof active?.extra?.datetime === "number") {
-							const tz =
-								typeof active.extra.timezone === "string"
-									? active.extra.timezone
-									: "UTC";
+							const tz = typeof active.extra.timezone === "string" ? active.extra.timezone : "UTC";
 							try {
 								imageDate = new Intl.DateTimeFormat("en-CA", {
 									timeZone: tz,
@@ -506,10 +505,7 @@ export function LocationPreview() {
 					syncProviderUi();
 					const settleHeading = () => {
 						window.clearTimeout(headingTimer);
-						headingTimer = window.setTimeout(
-							() => faceTrail(pano.getPov().heading ?? 0),
-							200,
-						);
+						headingTimer = window.setTimeout(() => faceTrail(pano.getPov().heading ?? 0), 200);
 					};
 					povListener = pano.addListener("pov_changed", settleHeading);
 					statusListener = pano.addListener("status_changed", () => {
@@ -526,9 +522,7 @@ export function LocationPreview() {
 						seenPanoChanged(
 							{
 								locationId:
-									activeForSeen && !isVirtualLocation(activeForSeen)
-										? activeForSeen.id
-										: null,
+									activeForSeen && !isVirtualLocation(activeForSeen) ? activeForSeen.id : null,
 								panoId,
 								lat: pos.lat(),
 								lng: pos.lng(),
@@ -696,21 +690,21 @@ export function LocationPreview() {
 					setPanoAltitude(fromProvider);
 					return;
 				}
-			const active = getMapState().activeLocation;
-			const alt = active?.extra?.altitude;
-			setPanoAltitude(typeof alt === "number" && Number.isFinite(alt) ? alt : null);
-		};
-		applyAltDates();
-		syncAltitude();
-		const unsubDates = providerSession.subscribeAlternateDates?.(applyAltDates);
-		const unsubStore = subscribe("store:changed", () => {
-			const alt = getMapState().activeLocation?.extra?.altitude;
-			if (typeof alt === "number" && Number.isFinite(alt)) setPanoAltitude(alt);
-		});
-		const panoListener = providerSession.panorama.addListener("pano_changed", () => {
-			syncAltitude();
+				const active = getMapState().activeLocation;
+				const alt = active?.extra?.altitude;
+				setPanoAltitude(typeof alt === "number" && Number.isFinite(alt) ? alt : null);
+			};
 			applyAltDates();
-			const active = getMapState().activeLocation;
+			syncAltitude();
+			const unsubDates = providerSession.subscribeAlternateDates?.(applyAltDates);
+			const unsubStore = subscribe("store:changed", () => {
+				const alt = getMapState().activeLocation?.extra?.altitude;
+				if (typeof alt === "number" && Number.isFinite(alt)) setPanoAltitude(alt);
+			});
+			const panoListener = providerSession.panorama.addListener("pano_changed", () => {
+				syncAltitude();
+				applyAltDates();
+				const active = getMapState().activeLocation;
 				const panoId = providerSession.panorama.getPano();
 				const pos = providerSession.panorama.getPosition();
 				if (panoId && pos) {
@@ -718,10 +712,7 @@ export function LocationPreview() {
 					if (typeof active?.extra?.imageDate === "string") {
 						imageDate = active.extra.imageDate;
 					} else if (typeof active?.extra?.datetime === "number") {
-						const tz =
-							typeof active.extra.timezone === "string"
-								? active.extra.timezone
-								: "UTC";
+						const tz = typeof active.extra.timezone === "string" ? active.extra.timezone : "UTC";
 						try {
 							imageDate = new Intl.DateTimeFormat("en-CA", {
 								timeZone: tz,
@@ -744,10 +735,7 @@ export function LocationPreview() {
 					});
 				}
 			});
-			const statusListener = providerSession.panorama.addListener(
-				"status_changed",
-				syncAltitude,
-			);
+			const statusListener = providerSession.panorama.addListener("status_changed", syncAltitude);
 			return () => {
 				unsubDates?.();
 				unsubStore();
@@ -778,10 +766,7 @@ export function LocationPreview() {
 				entries: { pano: string; timestamp: number; cameraType?: string }[],
 			) => {
 				if (cancelled) return;
-				const merged = [
-					...entries,
-					...injectAlternatesAsDateEntries(lat, lng, loc.pano),
-				];
+				const merged = [...entries, ...injectAlternatesAsDateEntries(lat, lng, loc.pano)];
 				setPanoDates(providerEntriesToPanoDates(merged, loc.pano));
 			};
 
@@ -791,17 +776,17 @@ export function LocationPreview() {
 					applyInjectDates(entries);
 					if (defaultPanoId) setCoverageDefaultPanoId(defaultPanoId);
 					setPanoAltitude(meta?.altitude ?? null);
-				const active = getMapState().activeLocation;
-				if (active && meta) void patchLocationExtra(active, buildBaiduExtra(meta));
-			});
-		} else {
-			void loadTencentDateEntries(loc.pano).then(({ entries, meta, defaultPanoId }) => {
-				if (cancelled) return;
-				applyInjectDates(entries);
-				if (defaultPanoId) setCoverageDefaultPanoId(defaultPanoId);
-				setPanoAltitude(null);
-				const active = getMapState().activeLocation;
-				if (active && meta) void patchLocationExtra(active, buildTencentExtra(meta));
+					const active = getMapState().activeLocation;
+					if (active && meta) void patchLocationExtra(active, buildBaiduExtra(meta));
+				});
+			} else {
+				void loadTencentDateEntries(loc.pano).then(({ entries, meta, defaultPanoId }) => {
+					if (cancelled) return;
+					applyInjectDates(entries);
+					if (defaultPanoId) setCoverageDefaultPanoId(defaultPanoId);
+					setPanoAltitude(null);
+					const active = getMapState().activeLocation;
+					if (active && meta) void patchLocationExtra(active, buildTencentExtra(meta));
 				});
 			}
 
@@ -839,8 +824,7 @@ export function LocationPreview() {
 				const locTimes = extractTimes(locData);
 				const defaultRef = locPanoId ? locTimes.find((t) => t.pano === locPanoId) : undefined;
 				setCoverageDefaultDate(
-					defaultRef?.date ??
-						(locData?.imageDate ? parsePanoDate(locData.imageDate) : null),
+					defaultRef?.date ?? (locData?.imageDate ? parsePanoDate(locData.imageDate) : null),
 				);
 				// The date picker offers this pano's own capture stack, not a neighbour merge.
 				const own = extractTimes(panoData);
@@ -876,18 +860,25 @@ export function LocationPreview() {
 				countryCode: data.countryCode?.toUpperCase() ?? null,
 			});
 			const active = getMapState().activeLocation;
-			if (active) void enrich(active, data, enrichAc.signal, landing).catch((e: unknown) => {
-				if (e instanceof Error && e.name === "AbortError") return;
-				throw e;
-			});
+			if (active)
+				void enrich(active, data, enrichAc.signal, landing).catch((e: unknown) => {
+					if (e instanceof Error && e.name === "AbortError") return;
+					throw e;
+				});
 		});
 
-	return () => {
-		cancelled = true;
-		if (!keepEnrichRef.current) enrichAc.abort();
-		keepEnrichRef.current = false;
-	};
-}, [location?.id, currentPano?.location?.pano, providerSession, setCoverageDefaultPanoId, setCoverageDefaultDate]);
+		return () => {
+			cancelled = true;
+			if (!keepEnrichRef.current) enrichAc.abort();
+			keepEnrichRef.current = false;
+		};
+	}, [
+		location?.id,
+		currentPano?.location?.pano,
+		providerSession,
+		setCoverageDefaultPanoId,
+		setCoverageDefaultDate,
+	]);
 
 	// Reads the active location at call time to stay referentially stable
 	// (it is a memo'd PanoDatePicker prop).
@@ -951,9 +942,7 @@ export function LocationPreview() {
 		const isTencent = liveProvider === "tencent";
 		const isInjectAlt = isBaidu || isTencent;
 		const providerId =
-			isBaidu || isTencent
-				? liveProvider
-				: (provider?.id ?? location.provider ?? "google");
+			isBaidu || isTencent ? liveProvider : (provider?.id ?? location.provider ?? "google");
 		let savedPanoId = selectedPanoId ?? pano ?? location.panoId;
 		// Inject viewers use PREFIX: ids; store raw svid/sid on the location.
 		// Yandex PSV already uses unprefixed oids (strip is a no-op safety net).

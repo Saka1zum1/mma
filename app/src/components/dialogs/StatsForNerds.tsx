@@ -332,7 +332,12 @@ export function StatsForNerds({ onClose }: { onClose: () => void }) {
 
 function EngineSection({ engine }: { engine: EngineRows }) {
 	const { providers, queries, requestsPerSecond, idle } = engine;
-	if (idle) return <p className="text-muted" style={{ margin: "0 0 8px" }}>{t("Engine idle")}</p>;
+	if (idle)
+		return (
+			<p className="text-muted" style={{ margin: "0 0 8px" }}>
+				{t("Engine idle")}
+			</p>
+		);
 	return (
 		<div style={{ marginBottom: 8 }}>
 			{providers.map((p) => {
@@ -343,8 +348,7 @@ function EngineSection({ engine }: { engine: EngineRows }) {
 							<span>{t(p.label)}</span>
 							<span className="mono">
 								{fmt.format(p.done)} / {fmt.format(p.total)}
-								{p.failed > 0 &&
-									t({ one: ", {n} failed", other: ", {n} failed" }, { n: p.failed })}
+								{p.failed > 0 && t({ one: ", {n} failed", other: ", {n} failed" }, { n: p.failed })}
 								{p.skipped > 0 &&
 									t({ one: ", {n} skipped", other: ", {n} skipped" }, { n: p.skipped })}
 							</span>
@@ -375,8 +379,7 @@ function EngineSection({ engine }: { engine: EngineRows }) {
 					<span>{q.entry}</span>
 					<span className="mono">
 						{q.inflight} / {q.inflightLimit}
-						{q.retries > 0 &&
-							t({ one: ", {n} retry", other: ", {n} retries" }, { n: q.retries })}
+						{q.retries > 0 && t({ one: ", {n} retry", other: ", {n} retries" }, { n: q.retries })}
 					</span>
 				</div>
 			))}

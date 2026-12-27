@@ -58,10 +58,7 @@ export async function stitchFrameImage(
 }
 
 /** Shrink oversized equirects so GPU uploads stay cheap. */
-export function downsampleEquirect(
-	src: HTMLCanvasElement,
-	maxWidth: number,
-): HTMLCanvasElement {
+export function downsampleEquirect(src: HTMLCanvasElement, maxWidth: number): HTMLCanvasElement {
 	if (src.width <= maxWidth) return src;
 	const scale = maxWidth / src.width;
 	const dst = document.createElement("canvas");

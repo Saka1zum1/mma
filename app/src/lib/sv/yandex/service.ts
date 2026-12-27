@@ -18,9 +18,7 @@ export function rememberYandexMeta(meta: YandexPanoMeta): void {
 	}
 }
 
-export function getCachedYandexLocation(
-	oid: string,
-): { lat: number; lng: number } | null {
+export function getCachedYandexLocation(oid: string): { lat: number; lng: number } | null {
 	return locationByPano.get(stripYandex(oid)) ?? null;
 }
 

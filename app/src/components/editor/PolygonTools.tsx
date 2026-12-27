@@ -243,9 +243,7 @@ export function PolygonTools({
 				const rings: { which: number; ring: number[][] | undefined }[] = [
 					{ which: -1, ring: polygon.coordinates[0] },
 				];
-				(polygon.extraPolygons ?? []).forEach((poly, i) =>
-					rings.push({ which: i, ring: poly[0] }),
-				);
+				(polygon.extraPolygons ?? []).forEach((poly, i) => rings.push({ which: i, ring: poly[0] }));
 				for (const entry of rings) {
 					if (!entry.ring || openRing(entry.ring).length < 3) continue;
 					found.push({
@@ -260,7 +258,11 @@ export function PolygonTools({
 			return found;
 		};
 
-		const withRing = (polygon: PolygonGeometry, which: number, closed: number[][]): PolygonGeometry => {
+		const withRing = (
+			polygon: PolygonGeometry,
+			which: number,
+			closed: number[][],
+		): PolygonGeometry => {
 			const ring = closed as [number, number][];
 			if (which < 0) {
 				return { ...polygon, coordinates: [ring, ...polygon.coordinates.slice(1)] };
@@ -318,9 +320,7 @@ export function PolygonTools({
 				const box = host.container.getBoundingClientRect();
 				const at = host.containerPxToLatLng(ev.clientX - box.left, ev.clientY - box.top);
 				if (!at) return;
-				ring = ring.map((p, i) =>
-					i === hit.index ? [unwrapLng(at.lng, ring[0][0]), at.lat] : p,
-				);
+				ring = ring.map((p, i) => (i === hit.index ? [unwrapLng(at.lng, ring[0][0]), at.lat] : p));
 				polygonVerticesRef.current = ring;
 				freehandPathRef.current = finishRing(ring);
 				emitUpdate();
@@ -331,9 +331,12 @@ export function PolygonTools({
 				const closed = moved
 					? finishRing(ring)
 					: finishRing(ring.filter((_, i) => i !== hit.index));
-				const open = closed.length >= 2 && closed[0][0] === closed[closed.length - 1][0] && closed[0][1] === closed[closed.length - 1][1]
-					? closed.slice(0, -1)
-					: closed;
+				const open =
+					closed.length >= 2 &&
+					closed[0][0] === closed[closed.length - 1][0] &&
+					closed[0][1] === closed[closed.length - 1][1]
+						? closed.slice(0, -1)
+						: closed;
 				freehandPathRef.current = null;
 				if (!moved && open.length < 3) void removeSelections([hit.key]);
 				else if (open.length >= 3)

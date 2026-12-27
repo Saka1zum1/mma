@@ -28,7 +28,9 @@ export const WINDOWS: { [K in WindowType]: WindowDef<Of<K>> } = {
 	editor: {
 		label: (w) => `map-${w.mapId}`,
 		fromLabel: (label) =>
-			label.startsWith("map-") && label.length > 4 ? { type: "editor", mapId: label.slice(4) } : null,
+			label.startsWith("map-") && label.length > 4
+				? { type: "editor", mapId: label.slice(4) }
+				: null,
 		hash: (w) => ["map", w.mapId],
 		fromHash: (parts) =>
 			parts[0] === "map" && parts[1]

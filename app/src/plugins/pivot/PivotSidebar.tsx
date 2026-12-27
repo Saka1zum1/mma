@@ -166,7 +166,9 @@ async function fieldAxis(
 				: { type: "Filter", field: fieldKey, op: "eq", value: key, value2: null };
 		return {
 			key,
-			label: isTags ? (tagMap[Number(key)]?.name ?? t("Tag {id}", { id: key })) : (extraLabels[key] ?? key),
+			label: isTags
+				? (tagMap[Number(key)]?.name ?? t("Tag {id}", { id: key }))
+				: (extraLabels[key] ?? key),
 			color: null,
 			selector: intersect(scope, pick),
 			pick,
@@ -193,9 +195,14 @@ async function fieldAxis(
 	return { members, sizes, tally, binned: buckets != null, numericDistinct };
 }
 
-function resolveAxis(axis: Axis, scope: Selector, defOf: (key: string) => ExtraFieldDef | undefined) {
+function resolveAxis(
+	axis: Axis,
+	scope: Selector,
+	defOf: (key: string) => ExtraFieldDef | undefined,
+) {
 	if (axis.kind === "field") {
-		if (!axis.key) return Promise.resolve<ResolvedAxis>({ members: [], sizes: [], tally: null, binned: false });
+		if (!axis.key)
+			return Promise.resolve<ResolvedAxis>({ members: [], sizes: [], tally: null, binned: false });
 		return fieldAxis(axis.key, defOf(axis.key), axis.buckets, scope);
 	}
 	return selectionAxis(axis.kind, scope);
@@ -261,7 +268,10 @@ function AxisControls({
 	return (
 		<>
 			<Field label={label}>
-				<NSelect value={axisValue(axis)} onChange={(e) => onChange(parseAxis(e.target.value, axis))}>
+				<NSelect
+					value={axisValue(axis)}
+					onChange={(e) => onChange(parseAxis(e.target.value, axis))}
+				>
 					<option value="all" className="pivot-sidebar__opt-builtin">
 						{t("All locations")}
 					</option>
@@ -325,7 +335,12 @@ export function PivotSidebar({ onClose }: { onClose: () => void }) {
 		setLoading(true);
 		try {
 			setData(
-				await computePivot(rows, cols, scope.selector, (key) => fields.find((f) => f.key === key)?.def),
+				await computePivot(
+					rows,
+					cols,
+					scope.selector,
+					(key) => fields.find((f) => f.key === key)?.def,
+				),
 			);
 		} finally {
 			setLoading(false);
@@ -345,10 +360,13 @@ export function PivotSidebar({ onClose }: { onClose: () => void }) {
 	}, [recompute, debouncedRecompute]);
 
 	const hasNa =
-		!!data && (data.columns.some((c) => c.key === NA_KEY) || data.rows.some((r) => r.key === NA_KEY));
+		!!data &&
+		(data.columns.some((c) => c.key === NA_KEY) || data.rows.some((r) => r.key === NA_KEY));
 	const view = useMemo(() => (data && !includeNa ? stripNa(data) : data), [data, includeNa]);
 	const rowLabel =
-		rows.kind === "field" ? (fields.find((f) => f.key === rows.key)?.label ?? rows.key) : t("Selection");
+		rows.kind === "field"
+			? (fields.find((f) => f.key === rows.key)?.label ?? rows.key)
+			: t("Selection");
 	const needsSelections =
 		rows.kind === "active" || cols.kind === "active" || scope.choice.pick === "selection";
 
@@ -494,7 +512,10 @@ function PivotTable({
 			<table className="pivot-sidebar__table">
 				<thead>
 					<tr>
-						<th className="pivot-sidebar__th-corner pivot-sidebar__th-sort" onClick={() => handleSort("label")}>
+						<th
+							className="pivot-sidebar__th-corner pivot-sidebar__th-sort"
+							onClick={() => handleSort("label")}
+						>
 							{rowLabel}
 							{arrow("label")}
 						</th>
@@ -503,7 +524,9 @@ function PivotTable({
 								key={col.key}
 								className={`pivot-sidebar__th-sort${isSelected(col) ? " pivot-sidebar__th-selected" : ""}`}
 								title={
-									col.pick ? t("Click to sort. Ctrl+Click to select matching locations.") : undefined
+									col.pick
+										? t("Click to sort. Ctrl+Click to select matching locations.")
+										: undefined
 								}
 								onClick={(e) => {
 									if ((e.ctrlKey || e.metaKey) && col.pick) toggleMember(col.pick);

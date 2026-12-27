@@ -54,15 +54,21 @@ function ScoreTrendChart({
 	const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 	const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const handleMouseEnter = useCallback((i: number) => {
-		if (leaveTimer.current) { clearTimeout(leaveTimer.current); leaveTimer.current = null; }
+		if (leaveTimer.current) {
+			clearTimeout(leaveTimer.current);
+			leaveTimer.current = null;
+		}
 		setHoverIdx(i);
 	}, []);
 	const handleMouseLeave = useCallback(() => {
 		leaveTimer.current = setTimeout(() => setHoverIdx(null), 200);
 	}, []);
-	useEffect(() => () => {
-		if (leaveTimer.current) clearTimeout(leaveTimer.current);
-	}, []);
+	useEffect(
+		() => () => {
+			if (leaveTimer.current) clearTimeout(leaveTimer.current);
+		},
+		[],
+	);
 
 	if (points.length < 2) {
 		return <div className="lg-stats-page__chart-empty">—</div>;
@@ -70,12 +76,17 @@ function ScoreTrendChart({
 
 	// ── geometry ──────────────────────────────────────────────────
 	const { w, h } = size;
-	const padL = 54, padR = 24, padT = 18, padB = 32;
-	const pw = w - padL - padR, ph = h - padT - padB;
+	const padL = 54,
+		padR = 24,
+		padT = 18,
+		padB = 32;
+	const pw = w - padL - padR,
+		ph = h - padT - padB;
 
 	const maxScore = Math.max(...points.map((p) => p.score), 1);
 	const round = (v: number, step: number) => Math.ceil(v / step) * step;
-	const yStep = maxScore <= 2000 ? 500 : maxScore <= 10000 ? 2000 : maxScore <= 25000 ? 5000 : 10000;
+	const yStep =
+		maxScore <= 2000 ? 500 : maxScore <= 10000 ? 2000 : maxScore <= 25000 ? 5000 : 10000;
 	const yMax = round(maxScore, yStep);
 
 	const spanMs = points[points.length - 1].at - points[0].at || 3600000; // fallback 1 hour
@@ -184,7 +195,11 @@ function ScoreTrendChart({
 
 	return (
 		<div ref={containerRef} className="lg-stats-page__chart-wrap">
-			<svg className="lg-stats-page__chart" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
+			<svg
+				className="lg-stats-page__chart"
+				viewBox={`0 0 ${w} ${h}`}
+				preserveAspectRatio="xMidYMid meet"
+			>
 				<defs>
 					<linearGradient id="lg-chart-fill" x1="0" y1="0" x2="0" y2="1">
 						<stop offset="0%" stopColor="var(--accent)" stopOpacity="0.25" />
@@ -201,8 +216,16 @@ function ScoreTrendChart({
 
 				{/* grid lines */}
 				{yTicks.map((tk) => (
-					<line key={`g-${tk.y}`} x1={padL} y1={tk.y} x2={padL + pw} y2={tk.y}
-						stroke="var(--border-subtle)" strokeWidth="0.8" strokeDasharray="5,5" />
+					<line
+						key={`g-${tk.y}`}
+						x1={padL}
+						y1={tk.y}
+						x2={padL + pw}
+						y2={tk.y}
+						stroke="var(--border-subtle)"
+						strokeWidth="0.8"
+						strokeDasharray="5,5"
+					/>
 				))}
 
 				<g clipPath="url(#lg-chart-plot-clip)">
@@ -210,15 +233,24 @@ function ScoreTrendChart({
 					<path d={fillD} fill="url(#lg-chart-fill)" />
 
 					{/* line */}
-					<path d={pathD} fill="none" stroke="url(#lg-chart-stroke)" strokeWidth="2.2"
-						strokeLinecap="round" strokeLinejoin="round" />
+					<path
+						d={pathD}
+						fill="none"
+						stroke="url(#lg-chart-stroke)"
+						strokeWidth="2.2"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					/>
 				</g>
 
 				{/* data dots */}
 				{dataPts.map((p, i) => {
 					const active = i === hoverIdx;
 					return (
-						<circle key={`pt-${i}`} cx={p.x} cy={p.y}
+						<circle
+							key={`pt-${i}`}
+							cx={p.x}
+							cy={p.y}
 							r={active ? 5.5 : 3.5}
 							fill={active ? "var(--accent)" : "var(--surface-0)"}
 							stroke={active ? "var(--accent)" : "var(--accent)"}
@@ -233,47 +265,105 @@ function ScoreTrendChart({
 				{/* hover crosshair */}
 				{hover && (
 					<>
-						<line x1={hover.x} y1={padT} x2={hover.x} y2={padT + ph}
-							stroke="var(--text-1)" strokeWidth="0.6" strokeDasharray="3,3" opacity="0.3" />
-						<line x1={padL} y1={hover.y} x2={padL + pw} y2={hover.y}
-							stroke="var(--text-1)" strokeWidth="0.6" strokeDasharray="3,3" opacity="0.3" />
+						<line
+							x1={hover.x}
+							y1={padT}
+							x2={hover.x}
+							y2={padT + ph}
+							stroke="var(--text-1)"
+							strokeWidth="0.6"
+							strokeDasharray="3,3"
+							opacity="0.3"
+						/>
+						<line
+							x1={padL}
+							y1={hover.y}
+							x2={padL + pw}
+							y2={hover.y}
+							stroke="var(--text-1)"
+							strokeWidth="0.6"
+							strokeDasharray="3,3"
+							opacity="0.3"
+						/>
 					</>
 				)}
 
 				{/* y‑axis labels */}
 				{yTicks.map((tk) => (
-					<text key={`yl-${tk.y}`} x={padL - 8} y={tk.y + 4} textAnchor="end"
-						fontSize="10" fontFamily="inherit" fill="var(--text-2)">
+					<text
+						key={`yl-${tk.y}`}
+						x={padL - 8}
+						y={tk.y + 4}
+						textAnchor="end"
+						fontSize="10"
+						fontFamily="inherit"
+						fill="var(--text-2)"
+					>
 						{tk.label}
 					</text>
 				))}
 
 				{/* x‑axis labels */}
 				{xTicks.map((tk, i) => (
-					<text key={`xl-${i}`} x={tk.x} y={h - 6} textAnchor="middle"
-						fontSize="10" fontFamily="inherit" fill="var(--text-2)">
+					<text
+						key={`xl-${i}`}
+						x={tk.x}
+						y={h - 6}
+						textAnchor="middle"
+						fontSize="10"
+						fontFamily="inherit"
+						fill="var(--text-2)"
+					>
 						{tk.label}
 					</text>
 				))}
 
 				{/* axis titles */}
-				<text x={10} y={padT + ph / 2} textAnchor="middle" fontSize="10"
-					fontFamily="inherit" fill="var(--text-2)" opacity="0.55"
-					transform={`rotate(-90, 10, ${padT + ph / 2})`}>
+				<text
+					x={10}
+					y={padT + ph / 2}
+					textAnchor="middle"
+					fontSize="10"
+					fontFamily="inherit"
+					fill="var(--text-2)"
+					opacity="0.55"
+					transform={`rotate(-90, 10, ${padT + ph / 2})`}
+				>
 					{t("Avg Score")}
 				</text>
 
 				{/* hover tooltip */}
 				{hover && (
 					<g>
-						<rect x={tooltipX - 110} y={tooltipY} width="220" height="42" rx="6"
-							fill="var(--surface-1)" stroke="var(--border-subtle)" strokeWidth="0.8" />
-						<text x={tooltipX} y={tooltipY + 16} textAnchor="middle"
-							fontSize="12" fontFamily="inherit" fill="var(--accent)" fontWeight={600}>
+						<rect
+							x={tooltipX - 110}
+							y={tooltipY}
+							width="220"
+							height="42"
+							rx="6"
+							fill="var(--surface-1)"
+							stroke="var(--border-subtle)"
+							strokeWidth="0.8"
+						/>
+						<text
+							x={tooltipX}
+							y={tooltipY + 16}
+							textAnchor="middle"
+							fontSize="12"
+							fontFamily="inherit"
+							fill="var(--accent)"
+							fontWeight={600}
+						>
 							{hover.score.toLocaleString()} rolling · {hover.avgScore.toLocaleString()}/round
 						</text>
-						<text x={tooltipX} y={tooltipY + 32} textAnchor="middle"
-							fontSize="9" fontFamily="inherit" fill="var(--text-2)">
+						<text
+							x={tooltipX}
+							y={tooltipY + 32}
+							textAnchor="middle"
+							fontSize="9"
+							fontFamily="inherit"
+							fill="var(--text-2)"
+						>
 							{hover.map} · {new Date(hover.at).toLocaleString()}
 						</text>
 					</g>
@@ -329,7 +419,10 @@ function FilterDropdown({
 							key={o.value}
 							type="button"
 							className={`lg-trend-filter__opt ${o.value === value ? "lg-trend-filter__opt--active" : ""}`}
-							onClick={() => { onChange(o.value); setOpen(false); }}
+							onClick={() => {
+								onChange(o.value);
+								setOpen(false);
+							}}
 						>
 							{o.label}
 						</button>
@@ -452,28 +545,40 @@ export function StatsPage({
 	);
 
 	// Build option lists for filter dropdowns
-	const countryOptions = useMemo(() => [
-		{ value: "__all__", label: `${t("All")} ${t("Country")}` },
-		...allCountryCodes.map((code) => ({ value: code, label: code })),
-	], [allCountryCodes, t]);
+	const countryOptions = useMemo(
+		() => [
+			{ value: "__all__", label: `${t("All")} ${t("Country")}` },
+			...allCountryCodes.map((code) => ({ value: code, label: code })),
+		],
+		[allCountryCodes, t],
+	);
 
-	const mapOptions = useMemo(() => [
-		{ value: "__all__", label: `${t("All")} ${t("Map")}` },
-		...uniqueMapIds.map((m) => ({ value: m.id, label: m.name })),
-	], [uniqueMapIds, t]);
+	const mapOptions = useMemo(
+		() => [
+			{ value: "__all__", label: `${t("All")} ${t("Map")}` },
+			...uniqueMapIds.map((m) => ({ value: m.id, label: m.name })),
+		],
+		[uniqueMapIds, t],
+	);
 
-	const providerOptions = useMemo(() => [
-		{ value: "__all__", label: `${t("All")} ${t("Provider")}` },
-		...allProviders.map((p) => ({ value: p, label: p })),
-	], [allProviders, t]);
+	const providerOptions = useMemo(
+		() => [
+			{ value: "__all__", label: `${t("All")} ${t("Provider")}` },
+			...allProviders.map((p) => ({ value: p, label: p })),
+		],
+		[allProviders, t],
+	);
 
-	const modeOptions = useMemo(() => [
-		{ value: "__all__", label: `${t("All")} ${t("Mode")}` },
-		...uniqueModes.map((m) => ({
-			value: m,
-			label: movementLabels()[m as keyof ReturnType<typeof movementLabels>] ?? m,
-		})),
-	], [uniqueModes, t]);
+	const modeOptions = useMemo(
+		() => [
+			{ value: "__all__", label: `${t("All")} ${t("Mode")}` },
+			...uniqueModes.map((m) => ({
+				value: m,
+				label: movementLabels()[m as keyof ReturnType<typeof movementLabels>] ?? m,
+			})),
+		],
+		[uniqueModes, t],
+	);
 
 	const filteredTrend = useMemo(() => {
 		const cutoff = trendRangeCutoff(trendFilterRange);
@@ -483,7 +588,8 @@ export function StatsPage({
 				if (!p.countryCodes.includes(trendFilterCountry)) return false;
 			}
 			if (trendFilterMap !== "__all__" && p.mapId !== trendFilterMap) return false;
-			if (trendFilterProvider !== "__all__" && !p.providers.includes(trendFilterProvider)) return false;
+			if (trendFilterProvider !== "__all__" && !p.providers.includes(trendFilterProvider))
+				return false;
 			if (trendFilterMode !== "__all__" && p.mode !== trendFilterMode) return false;
 			return true;
 		});
@@ -510,22 +616,32 @@ export function StatsPage({
 		trendFilterMode,
 	]);
 
-	const handleOpen = useCallback((s: StatsSession) => {
-		onOpenSummary?.(s);
-	}, [onOpenSummary]);
+	const handleOpen = useCallback(
+		(s: StatsSession) => {
+			onOpenSummary?.(s);
+		},
+		[onOpenSummary],
+	);
 
-	const handleReplay = useCallback((s: StatsSession) => {
-		onReplayRules?.(s);
-	}, [onReplayRules]);
+	const handleReplay = useCallback(
+		(s: StatsSession) => {
+			onReplayRules?.(s);
+		},
+		[onReplayRules],
+	);
 
 	if (data.overview.gamesPlayed === 0) {
 		return (
 			<div className="lg-stats-page">
 				<header className="lg-stats-page__header">
 					<h2>{t("Stats")}</h2>
-					<Button variant="ghost" onClick={onBack}>{t("Back")}</Button>
+					<Button variant="ghost" onClick={onBack}>
+						{t("Back")}
+					</Button>
 				</header>
-				<EmptyState icon={mdiChartBoxOutline}>{t("No games played yet. Start a round to build analytics.")}</EmptyState>
+				<EmptyState icon={mdiChartBoxOutline}>
+					{t("No games played yet. Start a round to build analytics.")}
+				</EmptyState>
 			</div>
 		);
 	}
@@ -546,7 +662,9 @@ export function StatsPage({
 							{t("Current map only")}
 						</label>
 					)}
-					<Button variant="ghost" onClick={onBack}>{t("Back")}</Button>
+					<Button variant="ghost" onClick={onBack}>
+						{t("Back")}
+					</Button>
 				</div>
 			</header>
 
@@ -626,8 +744,12 @@ export function StatsPage({
 								<Flag code={c.countryCode === "??" ? null : c.countryCode} />
 							</span>
 							<span className="lg-stats-page__name">{c.countryName}</span>
-							<span className={`lg-stats-page__acc ${accuracyClass(c.accuracy)}`}>{c.accuracy}%</span>
-							<span className="lg-stats-page__meta">{c.rounds} · avg {c.avgScore}</span>
+							<span className={`lg-stats-page__acc ${accuracyClass(c.accuracy)}`}>
+								{c.accuracy}%
+							</span>
+							<span className="lg-stats-page__meta">
+								{c.rounds} · avg {c.avgScore}
+							</span>
 						</div>
 					))}
 				</div>
@@ -639,7 +761,9 @@ export function StatsPage({
 					{data.byProvider.map((p) => (
 						<div key={p.provider} className="lg-stats-page__row">
 							<span className="lg-stats-page__name lg-stats-page__provider">{p.provider}</span>
-							<span className="lg-stats-page__meta">{p.rounds} rounds · avg {p.avgScore.toLocaleString()}</span>
+							<span className="lg-stats-page__meta">
+								{p.rounds} rounds · avg {p.avgScore.toLocaleString()}
+							</span>
 						</div>
 					))}
 				</div>
@@ -666,7 +790,8 @@ export function StatsPage({
 						<div key={m.mapId} className="lg-stats-page__row">
 							<span className="lg-stats-page__name">{m.mapName}</span>
 							<span className="lg-stats-page__meta">
-								{m.games} games · avg {m.avgScore.toLocaleString()} · best {m.bestScore.toLocaleString()}
+								{m.games} games · avg {m.avgScore.toLocaleString()} · best{" "}
+								{m.bestScore.toLocaleString()}
 							</span>
 						</div>
 					))}
@@ -682,7 +807,10 @@ export function StatsPage({
 							session={s}
 							onOpen={() => handleOpen(s)}
 							onReplay={() => handleReplay(s)}
-							onDelete={() => { deleteStatsSession(s.id); setVersion((n) => n + 1); }}
+							onDelete={() => {
+								deleteStatsSession(s.id);
+								setVersion((n) => n + 1);
+							}}
 						/>
 					))}
 				</div>
@@ -702,4 +830,3 @@ export function StatsPage({
 		</div>
 	);
 }
-

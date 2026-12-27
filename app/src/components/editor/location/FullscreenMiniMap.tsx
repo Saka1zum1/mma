@@ -19,6 +19,7 @@ import {
 	subscribeProviderCoverageLayers,
 } from "@/lib/sv/providers/coverageLayers";
 import { usePanoViewer } from "./PanoViewerContext";
+import { MinimapPegman } from "./MinimapPegman";
 import { useHoverExpand } from "@/lib/hooks/useHoverExpand";
 import { t } from "@/lib/i18n";
 
@@ -72,6 +73,7 @@ export function FullscreenMiniMap() {
 	const closeDelay = useSetting("fullscreenMinimapCloseDelay");
 	const { expanded, hoverProps } = useHoverExpand(rootRef, closeDelay);
 	const [prefs] = useLocalStorage(MAP_EMBED_PREFS);
+	const showPegman = useSetting("showPegman");
 	const [surface, setSurface] = useState<{
 		host: MapHost;
 		div: HTMLDivElement;
@@ -93,6 +95,7 @@ export function FullscreenMiniMap() {
 		prefs,
 		followActive: true,
 		overlay: surface?.overlay,
+		hideTrailMarker: showPegman,
 	});
 
 	useEffect(() => {
@@ -155,7 +158,9 @@ export function FullscreenMiniMap() {
 			style={sizeVars}
 			{...hoverProps}
 		>
-			<div ref={containerRef} className="fullscreen-minimap__map" />
+			<div ref={containerRef} className="fullscreen-minimap__map">
+				{surface && <MinimapPegman host={surface.host} />}
+			</div>
 			<div className="fullscreen-minimap__size">
 				<button
 					type="button"

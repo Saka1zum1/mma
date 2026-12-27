@@ -41,7 +41,19 @@ const PAINT_CONCURRENCY = 4;
 /** Evenly sample features so low-z tiles stay dense across the whole tile. */
 function featureStride(featureCount: number, zoom: number): number {
 	const target =
-		zoom <= 5 ? 10_000 : zoom <= 6 ? 12_000 : zoom <= 7 ? 14_000 : zoom <= 8 ? 16_000 : zoom <= 10 ? 20_000 : zoom <= 12 ? 24_000 : featureCount;
+		zoom <= 5
+			? 10_000
+			: zoom <= 6
+				? 12_000
+				: zoom <= 7
+					? 14_000
+					: zoom <= 8
+						? 16_000
+						: zoom <= 10
+							? 20_000
+							: zoom <= 12
+								? 24_000
+								: featureCount;
 	return Math.max(1, Math.ceil(featureCount / Math.max(1, target)));
 }
 
@@ -400,13 +412,7 @@ function createTencentLineLayer(): google.maps.ImageMapType {
 		void getHeader()
 			.then((header) => {
 				if (signal.aborted) return null;
-				const src = resolveSourceTile(
-					coord.x,
-					coord.y,
-					zoom,
-					header.maxZoom,
-					header.minZoom,
-				);
+				const src = resolveSourceTile(coord.x, coord.y, zoom, header.maxZoom, header.minZoom);
 				if (src.z < MIN_SOURCE_Z) return null;
 				return fetchMvt(src.z, src.x, src.y, signal).then((decoded) =>
 					decoded ? { decoded, src } : null,

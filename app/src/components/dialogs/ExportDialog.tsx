@@ -65,8 +65,7 @@ export function ExportDialog({ onClose }: Props) {
 
 	const baseName = fileName || map.meta.name || "export";
 
-	const tagsJson = () =>
-		serializeTagsForExport(getVisibleTags(), getMapState().tagCounts);
+	const tagsJson = () => serializeTagsForExport(getVisibleTags(), getMapState().tagCounts);
 
 	const jsonPath = () =>
 		cmd.storeExportJson({

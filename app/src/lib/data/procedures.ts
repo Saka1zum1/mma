@@ -221,12 +221,7 @@ interface DeclOpts {
 	invalidates?: Record<string, string[]>;
 }
 
-function declare(
-	id: string,
-	spec: ProcedureSpec,
-	selector: Selector,
-	o: DeclOpts,
-): ProviderDecl {
+function declare(id: string, spec: ProcedureSpec, selector: Selector, o: DeclOpts): ProviderDecl {
 	return {
 		id,
 		label: o.label ?? null,
@@ -293,16 +288,13 @@ async function runDecls(decls: ProviderDecl[], opts: RunOpts): Promise<SvRunResu
 		const parts = partsOf();
 		// Overall is rows finished through every provider: the slowest one's count. A
 		// provider that skipped its whole universe carries no work and counts for nothing.
-		const counting = decls.map((d) => net(seen.get(d.id))).filter((s) => !(s.finished && s.total === 0));
+		const counting = decls
+			.map((d) => net(seen.get(d.id)))
+			.filter((s) => !(s.finished && s.total === 0));
 		const done = counting.length > 0 ? Math.min(...counting.map((s) => s.done)) : 0;
 		const total = Math.max(0, ...counting.map((s) => s.total));
 		const running = parts.filter((part) => !part.finished && part.total > 0);
-		onProgress?.(
-			done,
-			total,
-			running.length === 1 ? running[0].label : undefined,
-			parts,
-		);
+		onProgress?.(done, total, running.length === 1 ? running[0].label : undefined, parts);
 		if (seen.size === decls.length && [...seen.values()].every((s) => s.finished)) settle();
 	};
 

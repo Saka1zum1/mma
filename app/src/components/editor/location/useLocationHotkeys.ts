@@ -29,7 +29,12 @@ import { cmd } from "@/lib/commands";
 import { log } from "@/lib/util/log";
 import { toggleViewportLock } from "@/lib/sv/viewportLock";
 import { sendHideCar } from "./PanoControls";
-import { singletonPano, getPanorama, clearSingletonPano, capturePano } from "@/lib/sv/panoSingleton";
+import {
+	singletonPano,
+	getPanorama,
+	clearSingletonPano,
+	capturePano,
+} from "@/lib/sv/panoSingleton";
 import { google } from "@/lib/sv/opensv";
 
 interface LocationHotkeyDeps {
@@ -234,7 +239,15 @@ export function useLocationHotkeys(deps: LocationHotkeyDeps) {
 		followLinkedPanos(panoId, heading)
 			.then((locs) => {
 				if (locs.length > 0) addLocations(locs);
-				if (container) toast(t({ one: "Added {count} location", other: "Added {count} locations" }, { n: locs.length, ...{ count: locs.length } }), 1500, container);
+				if (container)
+					toast(
+						t(
+							{ one: "Added {count} location", other: "Added {count} locations" },
+							{ n: locs.length, ...{ count: locs.length } },
+						),
+						1500,
+						container,
+					);
 			})
 			.catch(() => {
 				if (container) toast(t("Follow road failed"), 1500, container);

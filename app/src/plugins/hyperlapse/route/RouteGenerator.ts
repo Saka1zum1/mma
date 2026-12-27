@@ -175,9 +175,6 @@ export function destinationPoint(start: LatLng, bearingDeg: number, distanceM: n
 	const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
 	const λ2 =
 		λ1 +
-		Math.atan2(
-			Math.sin(θ) * Math.sin(δ) * Math.cos(φ1),
-			Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2),
-		);
+		Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
 	return { lat: toDeg(φ2), lng: ((toDeg(λ2) + 540) % 360) - 180 };
 }

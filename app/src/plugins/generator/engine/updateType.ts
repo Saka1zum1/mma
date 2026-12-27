@@ -19,7 +19,9 @@ export function updateTypeFromHeight(height: number | null | undefined): string 
  * the current pano.
  */
 export function previousPanoId(pano: Pano, officialOnly: boolean): string | null {
-	const time = (pano.time ?? []).filter((entry) => entry.panoId && (!officialOnly || isOfficialPano(entry.panoId)));
+	const time = (pano.time ?? []).filter(
+		(entry) => entry.panoId && (!officialOnly || isOfficialPano(entry.panoId)),
+	);
 	return time.length >= 2 ? time[time.length - 2]!.panoId : null;
 }
 
@@ -74,7 +76,11 @@ export async function resolveUpdateType(
 	if (!previous) {
 		if (provider === "baidu") {
 			try {
-				if ((await baiduHasBlueLine(pano.lat, pano.lng)) || pano.links.length > 0 || (pano.time?.length ?? 0) > 1) {
+				if (
+					(await baiduHasBlueLine(pano.lat, pano.lng)) ||
+					pano.links.length > 0 ||
+					(pano.time?.length ?? 0) > 1
+				) {
 					return "newroad";
 				}
 			} catch {

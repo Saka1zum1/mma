@@ -30,8 +30,7 @@ const BAIDU_NATIVE_HUE = 195;
 const BAIDU_NATIVE_RGB = { r: 26, g: 159, b: 176 };
 
 /** 1×1 transparent GIF — cancel in-flight Image.decode (altproviders). */
-const ABORT_IMG =
-	"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAI=";
+const ABORT_IMG = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAI=";
 
 const COMPOSED_CACHE_MAX = 384;
 
@@ -81,7 +80,7 @@ function rgbToHue(r: number, g: number, b: number): number {
 	const min = Math.min(R, G, B);
 	if (max === min) return 0;
 	const d = max - min;
-	let h : number;
+	let h: number;
 	switch (max) {
 		case R:
 			h = (G - B) / d + (G < B ? 6 : 0);
@@ -106,7 +105,7 @@ function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: n
 	if (max === min) return { h: 0, s: 0, l };
 	const d = max - min;
 	const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-	let h : number;
+	let h: number;
 	switch (max) {
 		case R:
 			h = (G - B) / d + (G < B ? 6 : 0);
@@ -151,7 +150,7 @@ export function baiduLineColorFilter(lineColor: string): string {
 	const rgb = parseRgb(lineColor);
 	if (!rgb) return "hue-rotate(0deg) saturate(120%)";
 	const targetHue = rgbToHue(rgb.r, rgb.g, rgb.b);
-	const rot = ((targetHue - BAIDU_NATIVE_HUE) % 360 + 360) % 360;
+	const rot = (((targetHue - BAIDU_NATIVE_HUE) % 360) + 360) % 360;
 	return `hue-rotate(${rot.toFixed(1)}deg) saturate(120%)`;
 }
 
@@ -219,11 +218,7 @@ function loadCoverageImage(url: string, signal: AbortSignal): Promise<HTMLImageE
 					return;
 				}
 				// EncodingError after abort — same as altproviders
-				if (
-					err instanceof Error &&
-					err.name === "EncodingError" &&
-					signal.aborted
-				) {
+				if (err instanceof Error && err.name === "EncodingError" && signal.aborted) {
 					reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
 					return;
 				}
@@ -280,17 +275,19 @@ async function renderBaiduCoverageTile(
 	const final = document.createElement("canvas");
 	final.width = TILE;
 	final.height = TILE;
-	final.getContext("2d")?.drawImage(
-		helper,
-		topLeftOffset[0]!,
-		topLeftOffset[1]!,
-		bottomRightOffset[0]! - topLeftOffset[0]!,
-		Math.abs(bottomRightOffset[1]! - topLeftOffset[1]!),
-		0,
-		0,
-		TILE,
-		TILE,
-	);
+	final
+		.getContext("2d")
+		?.drawImage(
+			helper,
+			topLeftOffset[0]!,
+			topLeftOffset[1]!,
+			bottomRightOffset[0]! - topLeftOffset[0]!,
+			Math.abs(bottomRightOffset[1]! - topLeftOffset[1]!),
+			0,
+			0,
+			TILE,
+			TILE,
+		);
 	return final;
 }
 
@@ -369,17 +366,10 @@ function createBaiduLineLayer(): google.maps.ImageMapType {
 				wrap.appendChild(canvas);
 			})
 			.catch((err: unknown) => {
-				if (
-					err instanceof Error &&
-					(err.name === "AbortError" || controller.signal.aborted)
-				) {
+				if (err instanceof Error && (err.name === "AbortError" || controller.signal.aborted)) {
 					return;
 				}
-				if (
-					err instanceof Error &&
-					err.name === "EncodingError" &&
-					controller.signal.aborted
-				) {
+				if (err instanceof Error && err.name === "EncodingError" && controller.signal.aborted) {
 					return;
 				}
 			});

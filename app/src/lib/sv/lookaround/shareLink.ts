@@ -43,7 +43,10 @@ export function decodeShareLinkPayload(
 }
 
 /** Google POV (degrees) → lookmap viewer yaw/pitch (radians). */
-export function googlePovToLookmapRadians(headingDeg: number, pitchDeg: number): {
+export function googlePovToLookmapRadians(
+	headingDeg: number,
+	pitchDeg: number,
+): {
 	yaw: number;
 	pitch: number;
 } {
@@ -54,12 +57,15 @@ export function googlePovToLookmapRadians(headingDeg: number, pitchDeg: number):
 }
 
 /** lookmap viewer yaw/pitch (radians) → Google POV (degrees). */
-export function lookmapRadiansToGooglePov(yaw: number, pitch: number): {
+export function lookmapRadiansToGooglePov(
+	yaw: number,
+	pitch: number,
+): {
 	heading: number;
 	pitch: number;
 } {
 	return {
-		heading: (((-yaw * 180) / Math.PI) % 360 + 360) % 360,
+		heading: ((((-yaw * 180) / Math.PI) % 360) + 360) % 360,
 		pitch: (pitch * 180) / Math.PI,
 	};
 }
@@ -73,12 +79,7 @@ export function buildLookmapOpenUrl(
 	return `${LOOKMAP_ORIGIN}/#c=18/${lat}/${lon}&p=${lat}/${lon}&a=${headingDeg}/${pitchDeg}`;
 }
 
-export function buildLookmapShareUrl(
-	lat: number,
-	lon: number,
-	yaw: number,
-	pitch: number,
-): string {
+export function buildLookmapShareUrl(lat: number, lon: number, yaw: number, pitch: number): string {
 	return `${LOOKMAP_ORIGIN}/#s=${encodeShareLinkPayload(lat, lon, yaw, pitch)}`;
 }
 

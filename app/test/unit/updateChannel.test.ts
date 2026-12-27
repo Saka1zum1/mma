@@ -6,10 +6,7 @@ const asset = (name: string): ApiRelease["assets"][number] => ({
 	browser_download_url: `https://example.test/${name}`,
 });
 
-function release(
-	tag: string,
-	opts: { prerelease?: boolean; manifest?: boolean } = {},
-): Release {
+function release(tag: string, opts: { prerelease?: boolean; manifest?: boolean } = {}): Release {
 	return toRelease({
 		tag_name: tag,
 		body: "",

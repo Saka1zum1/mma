@@ -182,6 +182,18 @@ class GoogleMapHost implements MapHostContract<"google"> {
 		this.map.panTo(p);
 	}
 
+	panBy(dx: number, dy: number) {
+		const map = this.map as google.maps.Map & { panBy?: (x: number, y: number) => void };
+		if (typeof map.panBy === "function") {
+			map.panBy(dx, dy);
+			return;
+		}
+		const w = this.container.clientWidth;
+		const h = this.container.clientHeight;
+		const next = this.containerPxToLatLng(w / 2 + dx, h / 2 + dy);
+		if (next) this.panTo(next);
+	}
+
 	moveCamera(opts: { center?: LatLng; zoom?: number }) {
 		this.map.moveCamera(opts);
 	}
@@ -218,10 +230,19 @@ class GoogleMapHost implements MapHostContract<"google"> {
 	}
 
 	containerPxToLatLng(x: number, y: number): LatLng | null {
+		this.ensureProjector();
 		const projection = this.projector?.getProjection();
 		if (!projection) return null;
 		const ll = projection.fromContainerPixelToLatLng(new google.maps.Point(x, y));
 		return ll ? { lat: ll.lat(), lng: ll.lng() } : null;
+	}
+
+	latLngToContainerPx(p: LatLng): { x: number; y: number } | null {
+		this.ensureProjector();
+		const projection = this.projector?.getProjection();
+		if (!projection) return null;
+		const point = projection.fromLatLngToContainerPixel(new google.maps.LatLng(p.lat, p.lng));
+		return point ? { x: point.x, y: point.y } : null;
 	}
 
 	// A bare OverlayView purely to borrow the live container-pixel <-> latLng projection.

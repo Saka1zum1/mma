@@ -29,10 +29,7 @@ type MovementPsv = {
 	dataHelper: {
 		viewerCoordsToVector3: (c: { x: number; y: number }) => unknown;
 		vector3ToSphericalCoords: (v: unknown) => { pitch: number; yaw: number };
-		sphericalCoordsToViewerCoords: (p: {
-			pitch: number;
-			yaw: number;
-		}) => { x: number; y: number };
+		sphericalCoordsToViewerCoords: (p: { pitch: number; yaw: number }) => { x: number; y: number };
 	};
 	getPosition: () => { yaw: number; pitch: number };
 	addEventListener: (type: string, cb: (e: unknown) => void) => void;
@@ -206,9 +203,7 @@ export class MovementPlugin extends AbstractPlugin {
 		// neighbor under the click (don't require mouseHasMoved === false —
 		// that blocked Yandex / cropped-sphere clicks after any pointer move).
 		const hovered =
-			this.marker.state.visible && this.marker.config.data
-				? this.marker.config.data
-				: null;
+			this.marker.state.visible && this.marker.config.data ? this.marker.config.data : null;
 		const closest =
 			hovered ??
 			this.getClosestPanoMarker({
@@ -290,9 +285,7 @@ export class MovementPlugin extends AbstractPlugin {
 		this.dispatchEvent(new CustomEvent("moved", { detail: pano }) as never);
 	}
 
-	private getClosestPanoMarker(
-		position: { pitch: number; yaw: number },
-	): NearbyEntry | null {
+	private getClosestPanoMarker(position: { pitch: number; yaw: number }): NearbyEntry | null {
 		this.screenFrustum.update();
 		let closest: NearbyEntry | null = null;
 		let closestDist = Infinity;
@@ -313,10 +306,7 @@ export class MovementPlugin extends AbstractPlugin {
 		return closest;
 	}
 
-	private markerPositionIsOffScreen(panoPosition: {
-		pitch: number;
-		yaw: number;
-	}): boolean {
+	private markerPositionIsOffScreen(panoPosition: { pitch: number; yaw: number }): boolean {
 		const viewerCoords = this.psv.dataHelper.sphericalCoordsToViewerCoords({
 			pitch: panoPosition.pitch,
 			yaw: panoPosition.yaw,

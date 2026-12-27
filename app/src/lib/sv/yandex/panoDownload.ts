@@ -106,13 +106,7 @@ export async function renderYandexLocationImage(
 		const meta = await fetchYandexMeta(oid);
 		if (!meta?.imageId) return null;
 		const level = uiZoomToYandexLevel(config.zoom, meta.zooms.length);
-		const blob = await fetchYandexTileBlob(
-			meta.imageId,
-			level,
-			config.tileX,
-			config.tileY,
-			signal,
-		);
+		const blob = await fetchYandexTileBlob(meta.imageId, level, config.tileX, config.tileY, signal);
 		return blob
 			? { blob, fileName: `${name}_z${level}_x${config.tileX}_y${config.tileY}.jpg` }
 			: null;

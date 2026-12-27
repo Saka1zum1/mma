@@ -42,10 +42,7 @@ describe("derivePanoDateState", () => {
 	});
 
 	it("keeps the currently viewed pano in the Specific list even when it is default", () => {
-		const dates = [
-			ref("spawn", new Date(2021, 2, 1)),
-			ref("hist", new Date(2020, 5, 15)),
-		];
+		const dates = [ref("spawn", new Date(2021, 2, 1)), ref("hist", new Date(2020, 5, 15))];
 		const atSpawn = derivePanoDateState(dates, "spawn", cp("spawn"), "spawn");
 		expect(atSpawn.sorted.map((d) => d.pano)).toEqual(["hist", "spawn"]);
 		expect(atSpawn.isDefault).toBe(false);

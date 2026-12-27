@@ -1,12 +1,7 @@
 import { yandexShareUrl } from "./endpoints";
 import { stripYandex } from "./prefix";
 
-export function buildYandexShareUrl(
-	oid: string,
-	lat: number,
-	lng: number,
-	heading = 0,
-): string {
+export function buildYandexShareUrl(oid: string, lat: number, lng: number, heading = 0): string {
 	return yandexShareUrl(stripYandex(oid), lat, lng, heading);
 }
 
@@ -39,9 +34,7 @@ export function parseYandexShareUrl(url: URL): ParsedYandexShareUrl | null {
 	if (!url.pathname.includes("/maps")) return null;
 
 	const pano =
-		url.searchParams.get("panorama[id]") ||
-		url.searchParams.get("panorama%5Bid%5D") ||
-		null;
+		url.searchParams.get("panorama[id]") || url.searchParams.get("panorama%5Bid%5D") || null;
 
 	// Hash form: #panoid=…&heading=…
 	const hash = url.hash.startsWith("#") ? url.hash.slice(1) : url.hash;
@@ -51,8 +44,7 @@ export function parseYandexShareUrl(url: URL): ParsedYandexShareUrl | null {
 	if (!panoId) return null;
 
 	const point =
-		url.searchParams.get("panorama[point]") ||
-		url.searchParams.get("panorama%5Bpoint%5D");
+		url.searchParams.get("panorama[point]") || url.searchParams.get("panorama%5Bpoint%5D");
 	let lat: number | null = null;
 	let lng: number | null = null;
 	if (point) {
@@ -79,8 +71,7 @@ export function parseYandexShareUrl(url: URL): ParsedYandexShareUrl | null {
 	}
 
 	const dir =
-		url.searchParams.get("panorama[direction]") ||
-		url.searchParams.get("panorama%5Bdirection%5D");
+		url.searchParams.get("panorama[direction]") || url.searchParams.get("panorama%5Bdirection%5D");
 	let heading = 0;
 	let pitch = 0;
 	if (dir) {

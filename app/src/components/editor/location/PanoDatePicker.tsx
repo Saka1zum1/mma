@@ -54,22 +54,13 @@ function PanoBadge({ camera }: { camera: DisplayCameraBadge | null }) {
 	return <BuiltinBadge type={camera.type} />;
 }
 
-function shouldShowBadge(
-	camera: DisplayCameraBadge | null,
-	showBadges: boolean,
-): boolean {
+function shouldShowBadge(camera: DisplayCameraBadge | null, showBadges: boolean): boolean {
 	if (!camera) return false;
 	if (camera.source === "provider") return true;
 	return camera.type === "unofficial" || showBadges;
 }
 
-function PanoOption({
-	pano,
-	dayLevel,
-}: {
-	pano: PanoReference;
-	dayLevel: boolean;
-}) {
+function PanoOption({ pano, dayLevel }: { pano: PanoReference; dayLevel: boolean }) {
 	const showBadges = useSetting("showCameraBadges");
 	const camera = useCameraType(pano.pano);
 	const fmt = dayLevel ? panoDayFmt : dateFmt;
@@ -160,9 +151,7 @@ export const PanoDatePicker = memo(function PanoDatePicker({
 					<span className="pano-value">
 						{triggerLabel ?? t("Default")}
 						<span style={{ display: "flex", gap: 4, alignItems: "center" }}>
-							{shouldShowBadge(triggerCamera, showBadges) && (
-								<PanoBadge camera={triggerCamera} />
-							)}
+							{shouldShowBadge(triggerCamera, showBadges) && <PanoBadge camera={triggerCamera} />}
 						</span>
 					</span>
 				</button>
@@ -171,8 +160,7 @@ export const PanoDatePicker = memo(function PanoDatePicker({
 	}
 
 	const defaultDate =
-		defaultEntry?.date ??
-		(exactDate.ts != null ? new Date(exactDate.ts * 1000) : displayDate);
+		defaultEntry?.date ?? (exactDate.ts != null ? new Date(exactDate.ts * 1000) : displayDate);
 
 	return (
 		<NSelect
@@ -190,9 +178,7 @@ export const PanoDatePicker = memo(function PanoDatePicker({
 					{triggerLabel}
 					<span style={{ display: "flex", gap: 4, alignItems: "center" }}>
 						{exactDate.loading && <span className="badge badge--loading">...</span>}
-						{shouldShowBadge(triggerCamera, showBadges) && (
-							<PanoBadge camera={triggerCamera} />
-						)}
+						{shouldShowBadge(triggerCamera, showBadges) && <PanoBadge camera={triggerCamera} />}
 					</span>
 					<span className="badge badge--number">{sorted.length}</span>
 				</span>

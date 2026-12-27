@@ -18,10 +18,7 @@ function parseNum(raw: string | null | undefined, fallback = 0): number {
 }
 
 export function isTencentShareHost(hostname: string): boolean {
-	return (
-		hostname === "qq-map.netlify.app" ||
-		(hostname.includes("qq") && hostname.includes("map"))
-	);
+	return hostname === "qq-map.netlify.app" || (hostname.includes("qq") && hostname.includes("map"));
 }
 
 export type ParsedTencentShareUrl = {

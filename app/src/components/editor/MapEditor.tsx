@@ -30,7 +30,12 @@ import { CommandPalette } from "@/components/editor/CommandPalette";
 import { MapRenameForm } from "@/components/editor/MapRenameForm";
 import { EnrichmentButton } from "@/components/editor/map/EnrichmentDialog";
 import { Dialog, DialogTrigger, DialogContent } from "@/components/primitives/Dialog";
-import { useHotkey, useCommandHotkeys, isActivationElement, isEditableElement } from "@/lib/hooks/useHotkey";
+import {
+	useHotkey,
+	useCommandHotkeys,
+	isActivationElement,
+	isEditableElement,
+} from "@/lib/hooks/useHotkey";
 import { useBinding } from "@/lib/util/hotkeys";
 import { useLocalStorage } from "@/lib/hooks/useLocalStorage";
 import { useSettings, getSettings } from "@/store/settings";
@@ -369,104 +374,104 @@ export function MapEditor() {
 					>
 						{!appSettings.fullscreenMap && <SplitHandle onSplitChange={setSplit} />}
 						<header>
-						<Tooltip content={t("Back to map list")} side="bottom" align="start">
-							<a
-								href="#"
-								style={{ textDecoration: "none" }}
-								aria-label={t("Back to map list")}
-								onClick={(e) => {
-									e.preventDefault();
-									void goToList();
-								}}
-							>
-								<Icon path={mdiBackburger} />
-							</a>
-						</Tooltip>
-						<h1>{map.meta.name}</h1>
-						<Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-							<Tooltip content={t("Edit map")} side="bottom">
-								<DialogTrigger className="icon-button" aria-label={t("Edit map")}>
-									<Icon path={mdiPencil} />
-								</DialogTrigger>
+							<Tooltip content={t("Back to map list")} side="bottom" align="start">
+								<a
+									href="#"
+									style={{ textDecoration: "none" }}
+									aria-label={t("Back to map list")}
+									onClick={(e) => {
+										e.preventDefault();
+										void goToList();
+									}}
+								>
+									<Icon path={mdiBackburger} />
+								</a>
 							</Tooltip>
-							<DialogContent title={t("Edit map")} className="edit-map-modal">
-								<MapRenameForm mapId={map.meta.id} currentName={map.meta.name} />
-							</DialogContent>
-						</Dialog>
-						<EnrichmentButton />
-						<Tooltip
-							content={
-								workArea === "providers"
-									? t("Close Street View providers")
-									: t("Street View providers")
-							}
-							side="bottom"
-							align="end"
-						>
-							<button
-								className="icon-button"
-								type="button"
-								aria-label={t("Street View providers")}
-								aria-pressed={workArea === "providers"}
-								onClick={() => toggleProvidersMode()}
+							<h1>{map.meta.name}</h1>
+							<Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+								<Tooltip content={t("Edit map")} side="bottom">
+									<DialogTrigger className="icon-button" aria-label={t("Edit map")}>
+										<Icon path={mdiPencil} />
+									</DialogTrigger>
+								</Tooltip>
+								<DialogContent title={t("Edit map")} className="edit-map-modal">
+									<MapRenameForm mapId={map.meta.id} currentName={map.meta.name} />
+								</DialogContent>
+							</Dialog>
+							<EnrichmentButton />
+							<Tooltip
+								content={
+									workArea === "providers"
+										? t("Close Street View providers")
+										: t("Street View providers")
+								}
+								side="bottom"
+								align="end"
 							>
-								{soleProviderId ? (
-									<ProviderIcon id={soleProviderId} size={24} />
-								) : (
-									<Icon path={mdiEarthPlus} />
-								)}
-							</button>
-						</Tooltip>
-					</header>
-					<div className="side-header">
-						{hasDoclinks && (
-							<Tooltip content={t("Doclinks")} side="bottom">
 								<button
 									className="icon-button"
 									type="button"
-									aria-label={t("Toggle doclink panel")}
-									onClick={() => setDocPanelOpen(!docPanelOpen)}
+									aria-label={t("Street View providers")}
+									aria-pressed={workArea === "providers"}
+									onClick={() => toggleProvidersMode()}
 								>
-									<Icon path={mdiFileDocumentOutline} />
+									{soleProviderId ? (
+										<ProviderIcon id={soleProviderId} size={24} />
+									) : (
+										<Icon path={mdiEarthPlus} />
+									)}
 								</button>
 							</Tooltip>
+						</header>
+						<div className="side-header">
+							{hasDoclinks && (
+								<Tooltip content={t("Doclinks")} side="bottom">
+									<button
+										className="icon-button"
+										type="button"
+										aria-label={t("Toggle doclink panel")}
+										onClick={() => setDocPanelOpen(!docPanelOpen)}
+									>
+										<Icon path={mdiFileDocumentOutline} />
+									</button>
+								</Tooltip>
+							)}
+						</div>
+						<section
+							ref={setChipHost}
+							className="map-embed"
+							style={{ background: "var(--surface-0)" }}
+						>
+							<MapEmbed onAddLocation={(p) => addParsedLocations([p])} />
+							{showMapCursor && <div className="map-cursor-crosshair" />}
+						</section>
+						{(!appSettings.fullscreenMap || appSettings.showFullscreenMapMeta) && (
+							<section className="map-meta">
+								<MapMetaBar />
+							</section>
+						)}
+						<MapOverview hidden={workArea !== "overview"} />
+						{workArea === "location" && <LocationPreview />}
+						{workArea === "duplicates" && <SameLocation />}
+						{workArea === "import" && <ImportSidebar />}
+						{workArea === "diff" && <DiffSidebar />}
+						{workArea === "providers" && <ProvidersSidebar />}
+						<PluginSidebarHost />
+						<CommandPalette />
+						{fileDragging && (
+							<div className="file-drop-overlay">
+								<div className="file-drop-overlay__content">{t("Drop file to import")}</div>
+							</div>
 						)}
 					</div>
-					<section
-						ref={setChipHost}
-						className="map-embed"
-						style={{ background: "var(--surface-0)" }}
-					>
-						<MapEmbed onAddLocation={(p) => addParsedLocations([p])} />
-						{showMapCursor && <div className="map-cursor-crosshair" />}
-					</section>
-					{(!appSettings.fullscreenMap || appSettings.showFullscreenMapMeta) && (
-						<section className="map-meta">
-							<MapMetaBar />
-						</section>
+					{hasDoclinks && docPanelOpen && (
+						<DoclinkPanel
+							width={docPanelWidth}
+							onWidthChange={setDocPanelWidth}
+							onClose={() => setDocPanelOpen(false)}
+						/>
 					)}
-					<MapOverview hidden={workArea !== "overview"} />
-					{workArea === "location" && <LocationPreview />}
-					{workArea === "duplicates" && <SameLocation />}
-					{workArea === "import" && <ImportSidebar />}
-					{workArea === "diff" && <DiffSidebar />}
-					{workArea === "providers" && <ProvidersSidebar />}
-					<PluginSidebarHost />
-					<CommandPalette />
-					{fileDragging && (
-						<div className="file-drop-overlay">
-							<div className="file-drop-overlay__content">{t("Drop file to import")}</div>
-						</div>
-					)}
-				</div>
-				{hasDoclinks && docPanelOpen && (
-					<DoclinkPanel
-						width={docPanelWidth}
-						onWidthChange={setDocPanelWidth}
-						onClose={() => setDocPanelOpen(false)}
-					/>
-				)}
-				<DoclinkAssignDialog open={docAssignOpen} onOpenChange={setDocAssignOpen} />
+					<DoclinkAssignDialog open={docAssignOpen} onOpenChange={setDocAssignOpen} />
 				</div>
 			</ChipHostContext.Provider>
 		</PanoViewerProvider>

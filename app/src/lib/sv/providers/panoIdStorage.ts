@@ -15,7 +15,11 @@ const STORAGE_PREFIXES: ReadonlyArray<{
 	provider: AltSvProviderId;
 	strip: (id: string) => string;
 }> = [
-	{ prefix: "APPLE:", provider: "apple", strip: (id) => (id.startsWith("APPLE:") ? id.slice(6) : id) },
+	{
+		prefix: "APPLE:",
+		provider: "apple",
+		strip: (id) => (id.startsWith("APPLE:") ? id.slice(6) : id),
+	},
 	{ prefix: BAIDU_PANO_PREFIX, provider: "baidu", strip: stripBaidu },
 	{ prefix: TENCENT_PANO_PREFIX, provider: "tencent", strip: stripTencent },
 	{ prefix: YANDEX_PANO_PREFIX, provider: "yandex", strip: stripYandex },
@@ -56,7 +60,7 @@ export function normalizeLocationStorageFields<T extends StorageLocationFields>(
 	const provider =
 		fields.provider && fields.provider !== "google"
 			? fields.provider
-			: parsed.inferredProvider ?? fields.provider;
+			: (parsed.inferredProvider ?? fields.provider);
 	return {
 		...fields,
 		panoId: parsed.panoId,

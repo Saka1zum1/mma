@@ -563,44 +563,44 @@ export function TagTreeView({
 					dropTarget?.position === "out" && "tag-tree-view--drop-out",
 				)}
 			>
-			<TagLeafGroup
-				nodes={rootPills}
-				depth={0}
-				selectedTagIds={selectedTagIds}
-				tagCounts={tagCounts}
-				dragPaths={dragPaths}
-				dropTarget={dropTarget}
-			/>
-			{rootRows.length > 0 && (
-				<ul className="tag-tree" ref={rootRowsRef}>
-					{displayRootRows.map((node) => (
-						<TagTreeNodeRow
-							key={node.fullPath}
-							node={node}
-							depth={0}
-							selectedTagIds={selectedTagIds}
-							tagCounts={tagCounts}
-							forceExpanded={forceExpanded}
-							expandedPaths={expandedPaths}
-							dragPaths={dragPaths}
-							dropTarget={dropTarget}
-						/>
-					))}
-				</ul>
-			)}
-			{dragPaths && dragNodeRef.current && dragNodeRef.current.parentPath !== "" && (
-				<div
-					className={`tag-tree__root-drop${dropTarget?.position === "into" && dropTarget.path === "" ? " is-drop-into" : ""}`}
-					onMouseMove={() => {
-						const block = dragBlockRef.current;
-						if (!block || !canDropInto(treeRef.current, [...block], "")) return;
-						if (dropTargetRef.current?.path !== "" || dropTargetRef.current.position !== "into")
-							applyDropTarget({ path: "", position: "into" });
-					}}
-				>
-					{t("Move to top level")}
-				</div>
-			)}
+				<TagLeafGroup
+					nodes={rootPills}
+					depth={0}
+					selectedTagIds={selectedTagIds}
+					tagCounts={tagCounts}
+					dragPaths={dragPaths}
+					dropTarget={dropTarget}
+				/>
+				{rootRows.length > 0 && (
+					<ul className="tag-tree" ref={rootRowsRef}>
+						{displayRootRows.map((node) => (
+							<TagTreeNodeRow
+								key={node.fullPath}
+								node={node}
+								depth={0}
+								selectedTagIds={selectedTagIds}
+								tagCounts={tagCounts}
+								forceExpanded={forceExpanded}
+								expandedPaths={expandedPaths}
+								dragPaths={dragPaths}
+								dropTarget={dropTarget}
+							/>
+						))}
+					</ul>
+				)}
+				{dragPaths && dragNodeRef.current && dragNodeRef.current.parentPath !== "" && (
+					<div
+						className={`tag-tree__root-drop${dropTarget?.position === "into" && dropTarget.path === "" ? " is-drop-into" : ""}`}
+						onMouseMove={() => {
+							const block = dragBlockRef.current;
+							if (!block || !canDropInto(treeRef.current, [...block], "")) return;
+							if (dropTargetRef.current?.path !== "" || dropTargetRef.current.position !== "into")
+								applyDropTarget({ path: "", position: "into" });
+						}}
+					>
+						{t("Move to top level")}
+					</div>
+				)}
 			</div>
 			{dragLeaf &&
 				createPortal(

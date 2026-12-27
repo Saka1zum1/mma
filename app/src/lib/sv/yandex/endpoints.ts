@@ -7,13 +7,10 @@ export const YANDEX_META_URL =
 export const YANDEX_TILE_BASE = "https://pano.maps.yandex.net";
 export const YANDEX_SHARE_BASE = "https://yandex.com/maps/";
 
-export const YANDEX_MAPS_VERSION =
-	"26.07.20";
+export const YANDEX_MAPS_VERSION = "26.07.20";
 
 /** scale=1 → 256px tiles matching ImageMapType.tileSize (scale=2 was 512px / 4× decode cost). */
-export const YANDEX_COVERAGE_TILE =
-	`https://core-stv-renderer.maps.yandex.net/2.x/tiles?l=stv&x={x}&y={y}&z={z}&scale=1&v=${YANDEX_MAPS_VERSION}&projection=web_mercator`;
-
+export const YANDEX_COVERAGE_TILE = `https://core-stv-renderer.maps.yandex.net/2.x/tiles?l=stv&x={x}&y={y}&z={z}&scale=1&v=${YANDEX_MAPS_VERSION}&projection=web_mercator`;
 
 export const YANDEX_BASEMAP_LANGUAGES = [
 	"ru_RU",
@@ -68,12 +65,7 @@ export function yandexBasemapTileUrl(
 	);
 }
 
-export function yandexShareUrl(
-	panoId: string,
-	lat: number,
-	lng: number,
-	heading = 0,
-): string {
+export function yandexShareUrl(panoId: string, lat: number, lng: number, heading = 0): string {
 	const url = new URL(YANDEX_SHARE_BASE);
 	url.searchParams.set("l", "stv,sta");
 	url.searchParams.set("ll", `${lat},${lng}`);

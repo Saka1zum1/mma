@@ -72,7 +72,9 @@ export function installCursorAnchoredZoom(viewer: ZoomViewer): void {
 
 	const origDestroy = viewer.destroy.bind(viewer);
 	viewer.destroy = () => {
-		viewer.container.removeEventListener("wheel", onWheel, { capture: true } as EventListenerOptions);
+		viewer.container.removeEventListener("wheel", onWheel, {
+			capture: true,
+		} as EventListenerOptions);
 		origDestroy();
 	};
 }

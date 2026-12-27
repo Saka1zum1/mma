@@ -2265,6 +2265,12 @@ input[type="range"]:disabled {
 	max-height: 150px !important;
 	scrollbar-width: thin;
 }
+/* Long skin lists inside scrollable settings surfaces: cap the popover, not the panel. */
+.settings-popup .nselect--limited::picker(select),
+.settings-page .setting-row__control .nselect--limited::picker(select) {
+	max-height: min(11rem, 38vh) !important;
+	overflow-y: auto;
+}
 .nselect:disabled {
 	color: var(--text-3);
 	background: var(--surface-1);

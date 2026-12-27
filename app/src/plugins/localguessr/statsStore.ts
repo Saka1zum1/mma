@@ -112,7 +112,10 @@ export function computeStats(filterMapId?: string | null): StatsData {
 	};
 
 	let scoreSum = 0;
-	const countryMap = new Map<string, { name: string; rounds: number; hits: number; scoreSum: number }>();
+	const countryMap = new Map<
+		string,
+		{ name: string; rounds: number; hits: number; scoreSum: number }
+	>();
 	const mapMap = new Map<string, { name: string; games: number; scoreSum: number; best: number }>();
 	const modeMap = new Map<MovementMode, { games: number; scoreSum: number }>();
 	const providerMap = new Map<string, { rounds: number; scoreSum: number }>();
@@ -125,11 +128,7 @@ export function computeStats(filterMapId?: string | null): StatsData {
 		overview.bestScore = Math.max(overview.bestScore, total);
 
 		const hits = game.rounds.map((r) => ({
-			streakHit: streakHit(
-				game.config.streakMode,
-				r.truth ?? null,
-				r.guessed ?? null,
-			),
+			streakHit: streakHit(game.config.streakMode, r.truth ?? null, r.guessed ?? null),
 		}));
 		if (game.config.streakMode !== "off") {
 			overview.bestStreak = Math.max(overview.bestStreak, bestStreak(hits));
@@ -213,17 +212,11 @@ export function computeStats(filterMapId?: string | null): StatsData {
 		const total = pastTotal(game);
 		const countryCodes = [
 			...new Set(
-				game.rounds
-					.map((r) => r.truth?.country_code)
-					.filter((code): code is string => !!code),
+				game.rounds.map((r) => r.truth?.country_code).filter((code): code is string => !!code),
 			),
 		];
 		const providers = [
-			...new Set(
-				game.rounds
-					.map((r) => r.location.provider)
-					.filter((p): p is string => !!p),
-			),
+			...new Set(game.rounds.map((r) => r.location.provider).filter((p): p is string => !!p)),
 		];
 		return {
 			at: game.finishedAt || game.startedAt,

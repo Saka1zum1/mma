@@ -29,14 +29,7 @@ export type DisplayCameraBadge =
 	| { source: "builtin"; type: BuiltinCameraType }
 	| { source: "provider"; badge: PanoCameraBadge };
 
-const BUILTIN_TYPES = new Set<string>([
-	"gen1",
-	"gen2",
-	"gen4",
-	"badcam",
-	"tripod",
-	"trekker",
-]);
+const BUILTIN_TYPES = new Set<string>(["gen1", "gen2", "gen4", "badcam", "tripod", "trekker"]);
 
 function asBuiltinCameraType(raw: unknown): BuiltinCameraType | null {
 	if (typeof raw !== "string") return null;
@@ -51,11 +44,7 @@ export function useCameraType(panoId: string | null): DisplayCameraBadge | null 
 		(active != null && getLocationProvider(active) === "baidu") || isBaiduPanoId(panoId);
 	const isTencent =
 		(active != null && getLocationProvider(active) === "tencent") || isTencentPanoId(panoId);
-	const providerId = isBaidu
-		? "baidu"
-		: isTencent
-			? "tencent"
-			: (provider?.id ?? "");
+	const providerId = isBaidu ? "baidu" : isTencent ? "tencent" : (provider?.id ?? "");
 	const spawnId = active
 		? isBaidu
 			? baiduSpawnPanoId(active)
@@ -68,10 +57,8 @@ export function useCameraType(panoId: string | null): DisplayCameraBadge | null 
 
 	const fromDates =
 		panoId != null
-			? panoDates.find((d) => d.pano === panoId)?.cameraType ??
-				(dateState.defaultEntry?.pano === panoId
-					? dateState.defaultEntry.cameraType
-					: undefined)
+			? (panoDates.find((d) => d.pano === panoId)?.cameraType ??
+				(dateState.defaultEntry?.pano === panoId ? dateState.defaultEntry.cameraType : undefined))
 			: undefined;
 
 	return useAsync<DisplayCameraBadge | null>(async () => {

@@ -19,7 +19,6 @@ function formatDate(iso: string): string {
 	return shortDateFmt.format(d);
 }
 
-
 export function ReviewSessionsModal({ open, onOpenChange }: DialogProps) {
 	const [filter, setFilter] = useState<"active" | "done">("active");
 	const [sessions, setSessions] = useState<ReviewSession[]>([]);

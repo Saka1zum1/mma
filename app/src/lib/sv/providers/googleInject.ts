@@ -19,8 +19,7 @@ import { raceInjectProvidersNear } from "./race";
 
 const RPC_URL =
 	"https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/";
-const GET_METADATA_LEGACY =
-	"https://maps.googleapis.com/maps/api/js/GeoPhotoService.GetMetadata";
+const GET_METADATA_LEGACY = "https://maps.googleapis.com/maps/api/js/GeoPhotoService.GetMetadata";
 const SV_TILE_URL = "https://streetviewpixels-pa.googleapis.com/v1/tile";
 const SVTILE_BASE = schemeBase("svtile");
 const JSON_PROTO = "application/json+protobuf; charset=UTF-8";
@@ -45,9 +44,7 @@ function bodyAsJsonText(body: Document | XMLHttpRequestBodyInit | null | undefin
 	if (body instanceof ArrayBuffer) return new TextDecoder().decode(body);
 	if (ArrayBuffer.isView(body)) {
 		const view = body as ArrayBufferView;
-		return new TextDecoder().decode(
-			new Uint8Array(view.buffer, view.byteOffset, view.byteLength),
-		);
+		return new TextDecoder().decode(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
 	}
 	return null;
 }
@@ -98,9 +95,7 @@ async function handleSingleImageSearch(
 	} catch {
 		return nativeRes;
 	}
-	const statusCode = Array.isArray(nativeJson)
-		? (nativeJson[0] as unknown[])?.[0]
-		: undefined;
+	const statusCode = Array.isArray(nativeJson) ? (nativeJson[0] as unknown[])?.[0] : undefined;
 	if (statusCode === 0) return nativeRes;
 
 	const altBody = await handleSingleImageSearchBody(body);
@@ -257,9 +252,7 @@ function installXhrHook(): () => void {
 
 			if (this.#rpc === "GetMetadata") {
 				ensureBuiltinInjectAdapters();
-				const claimed = getInjectAdapters().some(
-					(a) => a.idsFromGetMetadata(parsed) != null,
-				);
+				const claimed = getInjectAdapters().some((a) => a.idsFromGetMetadata(parsed) != null);
 				if (!claimed) {
 					this.#nativeSend.call(this, body);
 					return;

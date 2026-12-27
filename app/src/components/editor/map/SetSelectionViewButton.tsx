@@ -123,7 +123,11 @@ export function SetSelectionViewDialog({ onClose }: { onClose: () => void }) {
 						<div className="bulk-operation__status">{t("Zoom must be between -3 and 4.")}</div>
 					)}
 					<div className="bulk-operation__actions">
-						<Button variant="primary" disabled={!parsed.ok || count === 0 || busy} onClick={() => void apply()}>
+						<Button
+							variant="primary"
+							disabled={!parsed.ok || count === 0 || busy}
+							onClick={() => void apply()}
+						>
 							{t("Apply")}
 						</Button>
 						<Button onClick={onClose}>{t("Close")}</Button>

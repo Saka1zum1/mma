@@ -20,9 +20,7 @@ export function registerTencentEnrichment(): void {
 		async enrich(locations, enrichFields, ctx?: EnrichCtx) {
 			const patches = new Map<number, Record<string, unknown>>();
 
-			const targets = locations.filter(
-				(l: Location) => getLocationProvider(l) === "tencent",
-			);
+			const targets = locations.filter((l: Location) => getLocationProvider(l) === "tencent");
 
 			for (const loc of targets) {
 				if (ctx?.signal?.aborted) break;

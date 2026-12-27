@@ -563,10 +563,7 @@ const MapEntry = React.memo(function MapEntry({
 						if (started) return;
 						if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
 						started = true;
-						onDragStart(
-							{ id: meta.id, folder: meta.folder, name: meta.name || "(unnamed)" },
-							e,
-						);
+						onDragStart({ id: meta.id, folder: meta.folder, name: meta.name || "(unnamed)" }, e);
 					};
 					const up = () => {
 						window.removeEventListener("pointermove", move);
@@ -740,77 +737,77 @@ const FolderEntry = React.memo(function FolderEntry({
 			onOpenChange={setOpen}
 			render={<li className="map-folder" data-drop-folder={name} data-filter-folder />}
 		>
-				<div className="map-folder__head">
-					<Collapsible.Trigger
-						id={triggerId}
-						className="icon-button"
-						style={{ display: "inline-block" }}
-						aria-label={t("Open or close folder")}
-					>
-						<Icon path={open ? mdiChevronDown : mdiChevronRight} />
-					</Collapsible.Trigger>
-					<label htmlFor={triggerId}>
-						<strong>{label}</strong>
-						<span className="map-list__folder-count">
-							{" "}
-							·{" "}
-							{t("{maps} maps · {locations} locations", {
-								maps: fmt.format(mapCount),
-								locations: fmt.format(locationCount),
-							})}
-						</span>
-					</label>
-					<button
-						className="map-list__edit icon-button"
-						aria-label={t("Rename folder")}
-						onClick={() => onFolderAction({ type: "rename-folder", name, mapCount })}
-					>
-						<Icon path={mdiPencil} />
-					</button>
-					<button
-						className="map-list__edit icon-button"
-						aria-label={t("Delete folder")}
-						onClick={() => onFolderAction({ type: "delete-folder", name, mapCount })}
-					>
-						<Icon path={mdiFolderRemove} />
-					</button>
-				</div>
-				<Collapsible.Panel render={<ul className="map-sublist" />}>
-					{childFolders.map((child) => {
-						const totals = folderTotals(child);
-						return (
-							<FolderEntry
-								key={child.path}
-								name={child.path}
-								label={child.name}
-								maps={child.maps}
-								childFolders={child.children}
-								mapCount={totals.maps}
-								locationCount={totals.locations}
-								dragId={dragId}
-								onDragStart={onDragStart}
-								onMapAction={onMapAction}
-								onFolderAction={onFolderAction}
-								onLabelClick={onLabelClick}
-								fields={fields}
-								badgesFor={badgesFor}
-								searching={searching}
-							/>
-						);
-					})}
-					{maps.map((m) => (
-						<MapEntry
-							key={m.id}
-							meta={m}
-							isDragging={dragId === m.id}
+			<div className="map-folder__head">
+				<Collapsible.Trigger
+					id={triggerId}
+					className="icon-button"
+					style={{ display: "inline-block" }}
+					aria-label={t("Open or close folder")}
+				>
+					<Icon path={open ? mdiChevronDown : mdiChevronRight} />
+				</Collapsible.Trigger>
+				<label htmlFor={triggerId}>
+					<strong>{label}</strong>
+					<span className="map-list__folder-count">
+						{" "}
+						·{" "}
+						{t("{maps} maps · {locations} locations", {
+							maps: fmt.format(mapCount),
+							locations: fmt.format(locationCount),
+						})}
+					</span>
+				</label>
+				<button
+					className="map-list__edit icon-button"
+					aria-label={t("Rename folder")}
+					onClick={() => onFolderAction({ type: "rename-folder", name, mapCount })}
+				>
+					<Icon path={mdiPencil} />
+				</button>
+				<button
+					className="map-list__edit icon-button"
+					aria-label={t("Delete folder")}
+					onClick={() => onFolderAction({ type: "delete-folder", name, mapCount })}
+				>
+					<Icon path={mdiFolderRemove} />
+				</button>
+			</div>
+			<Collapsible.Panel render={<ul className="map-sublist" />}>
+				{childFolders.map((child) => {
+					const totals = folderTotals(child);
+					return (
+						<FolderEntry
+							key={child.path}
+							name={child.path}
+							label={child.name}
+							maps={child.maps}
+							childFolders={child.children}
+							mapCount={totals.maps}
+							locationCount={totals.locations}
+							dragId={dragId}
 							onDragStart={onDragStart}
-							onAction={onMapAction}
+							onMapAction={onMapAction}
+							onFolderAction={onFolderAction}
 							onLabelClick={onLabelClick}
 							fields={fields}
-							badges={badgesFor(m.id)}
+							badgesFor={badgesFor}
+							searching={searching}
 						/>
-					))}
-				</Collapsible.Panel>
+					);
+				})}
+				{maps.map((m) => (
+					<MapEntry
+						key={m.id}
+						meta={m}
+						isDragging={dragId === m.id}
+						onDragStart={onDragStart}
+						onAction={onMapAction}
+						onLabelClick={onLabelClick}
+						fields={fields}
+						badges={badgesFor(m.id)}
+					/>
+				))}
+			</Collapsible.Panel>
 		</Collapsible.Root>
 	);
 });
@@ -1447,23 +1444,23 @@ export function MapList() {
 					{folderTree.map((node) => {
 						const totals = folderTotals(node);
 						return (
-						<FolderEntry
-							key={node.path}
-							name={node.path}
-							label={node.name}
-							maps={node.maps}
-							childFolders={node.children}
-							mapCount={totals.maps}
-							locationCount={totals.locations}
-							dragId={dragItem?.id ?? null}
-							onDragStart={handleDragStart}
-							onMapAction={handleMapAction}
-							onFolderAction={handleFolderAction}
-							onLabelClick={toggleLabelFilter}
-							fields={mapListFields}
-							badgesFor={badgesFor}
-							searching={hasFilter}
-						/>
+							<FolderEntry
+								key={node.path}
+								name={node.path}
+								label={node.name}
+								maps={node.maps}
+								childFolders={node.children}
+								mapCount={totals.maps}
+								locationCount={totals.locations}
+								dragId={dragItem?.id ?? null}
+								onDragStart={handleDragStart}
+								onMapAction={handleMapAction}
+								onFolderAction={handleFolderAction}
+								onLabelClick={toggleLabelFilter}
+								fields={mapListFields}
+								badgesFor={badgesFor}
+								searching={hasFilter}
+							/>
 						);
 					})}
 					{rootMaps.map((m) => (
@@ -1584,8 +1581,7 @@ export function MapList() {
 									{t(
 										{
 											one: 'Delete folder "{name}"? The {n} map inside will move up one level.',
-											other:
-												'Delete folder "{name}"? The {n} maps inside will move up one level.',
+											other: 'Delete folder "{name}"? The {n} maps inside will move up one level.',
 										},
 										{ name: activeAction.name, n: (activeAction as FolderAction).mapCount },
 									)}

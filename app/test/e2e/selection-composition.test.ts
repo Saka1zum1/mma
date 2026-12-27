@@ -106,7 +106,11 @@ describe("Selection composition", () => {
 			const composite = api
 				.getActiveSelections()
 				.find((s) => s.selector.type === "Union" || s.selector.type === "Intersection");
-			if (composite && "selections" in composite.selector && composite.selector.selections.length > 0) {
+			if (
+				composite &&
+				"selections" in composite.selector &&
+				composite.selector.selections.length > 0
+			) {
 				const childToRemove = composite.selector.selections[0].key;
 				api.removeChildFromSelection(composite.key, childToRemove);
 			}

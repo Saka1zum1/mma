@@ -84,9 +84,7 @@ export async function getPanoAtCoords(
 		const result = await sv.getPanorama({
 			location: { lat, lng },
 			radius,
-			...(opts?.officialOnly
-				? { sources: [google.maps.StreetViewSource.GOOGLE] }
-				: {}),
+			...(opts?.officialOnly ? { sources: [google.maps.StreetViewSource.GOOGLE] } : {}),
 		});
 		return result.data.location?.pano ?? null;
 	} catch {
@@ -128,9 +126,7 @@ export async function resolvePano(loc: Location): Promise<ResolvedPano> {
 		}
 		const got = resolved?.location?.pano ?? null;
 		const isFallback =
-			Boolean(pinned && viewerId) &&
-			got != null &&
-			strip(got) !== strip(viewerId!);
+			Boolean(pinned && viewerId) && got != null && strip(got) !== strip(viewerId!);
 		return { pano: resolved, isFallback };
 	}
 
@@ -173,8 +169,7 @@ export async function resolvePanoIds(
 		officialOnly?: boolean;
 	} = {},
 ): Promise<ResolvePanoResult> {
-	const { concurrency = SV_CONCURRENCY, batchSize = 200, signal, onProgress, officialOnly } =
-		opts;
+	const { concurrency = SV_CONCURRENCY, batchSize = 200, signal, onProgress, officialOnly } = opts;
 	const result: ResolvePanoResult = { resolved: [], failed: [] };
 	if (!google) return result;
 
@@ -184,8 +179,7 @@ export async function resolvePanoIds(
 		await runConcurrent(
 			batch,
 			async (loc) => {
-				const googleOfficial =
-					officialOnly && getLocationProvider(loc) === "google";
+				const googleOfficial = officialOnly && getLocationProvider(loc) === "google";
 				const pano = await getPanoAtCoords(loc.lat, loc.lng, SV_SEARCH_RADIUS, {
 					officialOnly: googleOfficial,
 				});

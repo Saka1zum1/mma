@@ -879,10 +879,7 @@ export function replacePolygonSelection(
 	includeInformational: boolean,
 ) {
 	return applySelectionUpdate((sels) =>
-		addSel(
-			removeSel(sels, key),
-			{ type: "Polygon", polygon, includeInformational },
-		),
+		addSel(removeSel(sels, key), { type: "Polygon", polygon, includeInformational }),
 	);
 }
 

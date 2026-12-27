@@ -20,9 +20,7 @@ export function registerYandexEnrichment(): void {
 		async enrich(locations, enrichFields, ctx?: EnrichCtx) {
 			const patches = new Map<number, Record<string, unknown>>();
 
-			const targets = locations.filter(
-				(l: Location) => getLocationProvider(l) === "yandex",
-			);
+			const targets = locations.filter((l: Location) => getLocationProvider(l) === "yandex");
 
 			for (const loc of targets) {
 				if (ctx?.signal?.aborted) break;

@@ -146,17 +146,18 @@ export const Seen = {
 			() => ({ ...pano.pov(), zoom: entry.zoom }),
 		);
 	},
-	async loadPano(entry: {
-		locationId: number;
-		panoId: string | null;
-		lat: number;
-		lng: number;
-		heading: number;
-		pitch: number;
-		zoom: number;
-		countryCode?: string | null;
-	},
-	_pano?: unknown,
+	async loadPano(
+		entry: {
+			locationId: number;
+			panoId: string | null;
+			lat: number;
+			lng: number;
+			heading: number;
+			pitch: number;
+			zoom: number;
+			countryCode?: string | null;
+		},
+		_pano?: unknown,
 	) {
 		if (entry.locationId > 0) {
 			await Editor.open(entry.locationId);
@@ -181,12 +182,22 @@ export const Seen = {
 	) {
 		if (!limit) {
 			const total = await getSeenCount(filter?.mapId ? { mapId: filter.mapId } : undefined);
-			return { total, entries: [] as { locationId: number | null; enteredAt: number; thumbnail: string | null }[] };
+			return {
+				total,
+				entries: [] as { locationId: number | null; enteredAt: number; thumbnail: string | null }[],
+			};
 		}
-		const entries = await getSeenEntries(limit, offset, filter?.mapId ? { mapId: filter.mapId } : undefined);
+		const entries = await getSeenEntries(
+			limit,
+			offset,
+			filter?.mapId ? { mapId: filter.mapId } : undefined,
+		);
 		const matched = entries.filter((entry) => {
 			if (filter?.since != null && entry.enteredAt < filter.since) return false;
-			if (filter?.locationIds && (entry.locationId == null || !filter.locationIds.includes(entry.locationId)))
+			if (
+				filter?.locationIds &&
+				(entry.locationId == null || !filter.locationIds.includes(entry.locationId))
+			)
 				return false;
 			return true;
 		});

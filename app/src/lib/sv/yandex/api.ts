@@ -139,14 +139,19 @@ function parsePayload(yandex: YandexApiPayload): YandexPanoMeta | null {
 		let heading: number;
 		const nodeLng = node?.lon;
 		const nodeLat = node?.lat;
-		if (nodeLng != null && nodeLat != null && Number.isFinite(nodeLng) && Number.isFinite(nodeLat)) {
+		if (
+			nodeLng != null &&
+			nodeLat != null &&
+			Number.isFinite(nodeLng) &&
+			Number.isFinite(nodeLat)
+		) {
 			// Prefer geographic bearing when Graph has coordinates (opensv parity).
 			heading = bearingDeg(lng, lat, nodeLng, nodeLat);
 		} else {
 			const dir = Number(tf.Direction?.[0]);
 			if (!Number.isFinite(dir)) continue;
 			// Yandex Direction[0] is 180°-offset from compass heading.
-			heading = ((dir - 180) % 360 + 360) % 360;
+			heading = (((dir - 180) % 360) + 360) % 360;
 		}
 		const hasNode =
 			nodeLng != null && nodeLat != null && Number.isFinite(nodeLng) && Number.isFinite(nodeLat);
@@ -243,12 +248,7 @@ export async function fetchYandexMeta(oid: string): Promise<YandexPanoMeta | nul
 	return work;
 }
 
-function withinRadius(
-	lat: number,
-	lng: number,
-	meta: YandexPanoMeta,
-	radiusM?: number,
-): boolean {
+function withinRadius(lat: number, lng: number, meta: YandexPanoMeta, radiusM?: number): boolean {
 	if (radiusM == null || !(radiusM > 0)) return true;
 	return distMeters({ lat, lng }, { lat: meta.lat, lng: meta.lng }) <= radiusM;
 }
