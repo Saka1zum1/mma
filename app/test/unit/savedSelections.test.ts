@@ -231,6 +231,7 @@ describe("Selector coverage", () => {
 		Union: { type: "Union", selections: [sel({ type: "Everything" })] },
 		Invert: { type: "Invert", selections: [sel({ type: "Everything" })] },
 		Filter: { type: "Filter", field: "altitude", op: "gt", value: 1, tzLocal: true },
+		Where: { type: "Where", expr: "heading != 0" },
 		Ranked: {
 			type: "Ranked",
 			selection: sel({ type: "Filter", field: "altitude", op: "has", value: true }),

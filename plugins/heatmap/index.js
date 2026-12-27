@@ -913,26 +913,206 @@ HeatmapLayer.defaultProps = defaultProps;
 var heatmap_layer_default = HeatmapLayer;
 
 // heatmap/src/gradients.ts
-var { evenStops, colorAt, GRADIENTS } = MMA;
-var DEFAULT_GRADIENT_ID = "classic";
-function normalizeGradient(g) {
-  const raw = Array.isArray(g.stops) ? g.stops : [];
-  if (raw.length > 0 && Array.isArray(raw[0])) return { ...g, stops: evenStops(raw) };
-  const stops = raw.filter((s) => s && Array.isArray(s.color)).map((s) => ({
-    color: [...s.color],
-    pos: Math.min(1, Math.max(0, Number(s.pos) || 0))
-  })).sort((a, b) => a.pos - b.pos);
-  return { ...g, stops };
+var clamp01 = (n) => Math.min(1, Math.max(0, n));
+function evenStops(colors) {
+  if (colors.length === 1) return [{ color: colors[0], pos: 0 }];
+  return colors.map((color, i) => ({ color, pos: i / (colors.length - 1) }));
 }
-function resolveGradient(id, extras = []) {
-  return MMA.Gradients.find(id, extras) ?? GRADIENTS[0];
-}
+var BUILTIN_COLORS = [
+  // deck.gl's built-in default colorRange (6-step ColorBrewer YlOrRd) — the original look.
+  {
+    id: "classic",
+    name: "Classic",
+    colors: [
+      [255, 255, 178],
+      [254, 217, 118],
+      [254, 178, 76],
+      [253, 141, 60],
+      [240, 59, 32],
+      [189, 0, 38]
+    ]
+  },
+  {
+    id: "viridis",
+    name: "Viridis",
+    colors: [
+      [68, 1, 84],
+      [59, 82, 139],
+      [33, 145, 140],
+      [94, 201, 98],
+      [253, 231, 37]
+    ]
+  },
+  {
+    id: "inferno",
+    name: "Inferno",
+    colors: [
+      [0, 0, 4],
+      [87, 16, 110],
+      [188, 55, 84],
+      [249, 142, 9],
+      [252, 255, 164]
+    ]
+  },
+  {
+    id: "plasma",
+    name: "Plasma",
+    colors: [
+      [13, 8, 135],
+      [126, 3, 168],
+      [204, 71, 120],
+      [248, 149, 64],
+      [240, 249, 33]
+    ]
+  },
+  {
+    id: "magma",
+    name: "Magma",
+    colors: [
+      [0, 0, 4],
+      [81, 18, 124],
+      [183, 55, 121],
+      [252, 137, 97],
+      [252, 253, 191]
+    ]
+  },
+  {
+    id: "cividis",
+    name: "Cividis",
+    colors: [
+      [0, 32, 76],
+      [87, 92, 109],
+      [170, 156, 116],
+      [255, 234, 70]
+    ]
+  },
+  {
+    id: "heat",
+    name: "Heat",
+    colors: [
+      [0, 0, 255],
+      [0, 255, 255],
+      [0, 255, 0],
+      [255, 255, 0],
+      [255, 0, 0]
+    ]
+  },
+  {
+    id: "blue-red",
+    name: "Blue-Red",
+    colors: [
+      [66, 133, 244],
+      [234, 67, 53]
+    ]
+  },
+  {
+    id: "green-yellow-red",
+    name: "Green-Yellow-Red",
+    colors: [
+      [52, 168, 83],
+      [251, 188, 4],
+      [234, 67, 53]
+    ]
+  },
+  {
+    id: "purple-orange",
+    name: "Purple-Orange",
+    colors: [
+      [136, 84, 208],
+      [255, 152, 0]
+    ]
+  },
+  {
+    id: "blues",
+    name: "Blues",
+    colors: [
+      [222, 235, 247],
+      [158, 202, 225],
+      [49, 130, 189]
+    ]
+  },
+  {
+    id: "reds",
+    name: "Reds",
+    colors: [
+      [254, 224, 210],
+      [252, 146, 114],
+      [222, 45, 38]
+    ]
+  },
+  {
+    id: "greens",
+    name: "Greens",
+    colors: [
+      [229, 245, 224],
+      [161, 217, 155],
+      [49, 163, 84]
+    ]
+  },
+  {
+    id: "purples",
+    name: "Purples",
+    colors: [
+      [239, 237, 245],
+      [188, 189, 220],
+      [117, 107, 177]
+    ]
+  }
+];
+var BUILTIN_GRADIENTS = BUILTIN_COLORS.map((g) => ({
+  id: g.id,
+  name: g.name,
+  stops: evenStops(g.colors)
+}));
+var DEFAULT_GRADIENT_ID = BUILTIN_GRADIENTS[0].id;
+var BUILTIN_IDS = new Set(BUILTIN_GRADIENTS.map((g) => g.id));
 function gradientIdFromLegacyIndex(index) {
   if (typeof index !== "number") return DEFAULT_GRADIENT_ID;
-  return GRADIENTS[index]?.id ?? DEFAULT_GRADIENT_ID;
+  return BUILTIN_GRADIENTS[index]?.id ?? DEFAULT_GRADIENT_ID;
+}
+function normalizeStops(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  if (Array.isArray(raw[0])) return evenStops(raw);
+  return raw.filter((s) => s && Array.isArray(s.color)).map((s) => ({
+    color: [...s.color],
+    pos: clamp01(Number(s.pos) || 0)
+  })).sort((a, b) => a.pos - b.pos);
+}
+function normalizeGradient(g) {
+  return { ...g, stops: normalizeStops(g.stops) };
+}
+function resolveGradient(id, customs) {
+  const local = BUILTIN_GRADIENTS.find((g) => g.id === id) ?? customs.find((g) => g.id === id);
+  if (local) return local;
+  if (typeof MMA !== "undefined") {
+    const shared = MMA.Gradients.find(id, customs);
+    if (shared) return shared;
+  }
+  return BUILTIN_GRADIENTS[0];
+}
+function colorAt(stops, t) {
+  if (stops.length === 0) return [0, 0, 0];
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (t <= first.pos) return first.color;
+  if (t >= last.pos) return last.color;
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i];
+    const b = stops[i + 1];
+    if (t > b.pos) continue;
+    const span = b.pos - a.pos;
+    const f = span <= 0 ? 0 : (t - a.pos) / span;
+    return [
+      Math.round(a.color[0] + (b.color[0] - a.color[0]) * f),
+      Math.round(a.color[1] + (b.color[1] - a.color[1]) * f),
+      Math.round(a.color[2] + (b.color[2] - a.color[2]) * f)
+    ];
+  }
+  return last.color;
 }
 function sampleColorRange(stops, n = 32) {
-  if (stops.length === 0) return sampleColorRange(GRADIENTS[0].stops, n);
+  if (stops.length === 0)
+    return sampleColorRange(BUILTIN_GRADIENTS[0].stops, n);
   if (n === 1) return [colorAt(stops, 0)];
   return Array.from({ length: n }, (_, i) => colorAt(stops, i / (n - 1)));
 }
