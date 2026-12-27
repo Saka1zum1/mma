@@ -31,7 +31,8 @@ import type {
 } from "@/bindings.gen";
 import { emit as emitEvent, useEventValue } from "@/lib/events";
 import { log, fireAndForget } from "@/lib/util/log";
-import { hexToRgb } from "@/lib/util/color";
+import { hexToRgb, rgbToHex } from "@/lib/util/color";
+import { getSettings } from "@/store/settings";
 import { toast } from "@/lib/util/toast";
 import { trace } from "@/lib/util/debug";
 import { nowUnix, storeWarningText } from "@/lib/util/format";
@@ -433,6 +434,13 @@ export async function partition(
 			key.kind === "datePart" && key.part === "monthOfYear" ? compareMonthOrder : compareNatural;
 		groups.sort((a, b) => cmp(a.key, b.key));
 	}
+	return groups;
+}
+
+/** Group locations by a field expression's value. */
+export async function partitionExpr(expr: string, selector: Selector): Promise<PartitionBucket[]> {
+	const groups = await cmd.storeGroupByExpr(selector, expr);
+	groups.sort((a, b) => compareNatural(a.key, b.key));
 	return groups;
 }
 
@@ -1007,6 +1015,18 @@ export async function mergeDuplicates(distance: number) {
 	);
 }
 
+export function rankDuplicates(ids: number[], score: string | null) {
+	return cmd.storeRankDuplicates(ids, score);
+}
+
+/** Merge `ids` into one location, keeping `keepId` and unioning tags. */
+export async function mergeDuplicateGroup(ids: number[], keepId: number) {
+	await mutate(() =>
+		cmd.storeMergeLocations(ids, keepId, state.map?.meta.settings.duplicateScore ?? null),
+	);
+	await refreshDuplicates();
+}
+
 /**
  * Prune duplicates within a resolved selection: keeps the most relevant location per
  * cluster (<= 25m) or thins to enforce spacing (> 25m). Returns the number pruned.
@@ -1265,6 +1285,32 @@ export function closeDuplicates() {
 	setWorkArea("overview");
 }
 
+let duplicatesRefresh: Promise<void> | null = null;
+
+/** Refresh the duplicate pane from the map after locations change. */
+export async function refreshDuplicates() {
+	if (duplicatesRefresh) return duplicatesRefresh;
+	duplicatesRefresh = (async () => {
+		if (state.workArea !== "duplicates" || state.duplicateLocations.length === 0) return;
+		const seed = state.duplicateLocations[0];
+		const nearby = await cmd.storeFindNearby(seed.lat, seed.lng, 2.0);
+		if (state.workArea !== "duplicates") return;
+		if (nearby.length < 2) {
+			closeDuplicates();
+			return;
+		}
+		const prev = state.duplicateLocations;
+		if (prev.length === nearby.length && prev.every((loc, i) => loc.id === nearby[i]?.id)) {
+			return;
+		}
+		setState({ duplicateLocations: nearby });
+		emitEvent("store:changed");
+	})().finally(() => {
+		duplicatesRefresh = null;
+	});
+	return duplicatesRefresh;
+}
+
 /** Transition the editor pane, enforcing state invariants:
  *  leaving "location" clears the active location, leaving "plugin" clears the plugin id. */
 export function setWorkArea(area: WorkArea) {
@@ -1318,8 +1364,17 @@ export async function createTags(
 	selector: Selector = { type: "Locations", locations: [], name: null },
 ): Promise<Tag[]> {
 	if (names.length === 0) return [];
+	const before = new Set(Object.values(state.tags).map((tag) => tag.name.toLowerCase()));
 	await mutate(() => cmd.storeCreateTags(names, selector));
 	const created = tagsNamed(names, Object.values(state.tags));
+	const fresh = created.filter((tag) => !before.has(tag.name.toLowerCase()));
+	const color = rgbToHex(getSettings().tagColor);
+	if (fresh.length > 0) {
+		await mutate(() =>
+			cmd.storeUpdateTags(fresh.map((tag) => ({ id: tag.id, patch: { color } }))),
+		);
+		for (const tag of fresh) tag.color = color;
+	}
 	emitEvent("tag:add", created);
 	return created;
 }

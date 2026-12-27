@@ -920,6 +920,9 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             procedure::engine::procedure_activity,
             location_store::store_country_distribution,
             location_store::store_find_nearby,
+            location_store::store_rank_duplicates,
+            location_store::store_merge_locations,
+            location_store::store_group_by_expr,
             location_store::store_find_nearest,
             location_store::store_near_any,
             geo_cmd::honeycomb_points,
@@ -1008,6 +1011,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             vcs::store_list_commits,
             vcs::store_checkout_commit,
             vcs::store_get_commit_delta,
+            vcs::store_collapse_history,
             // --- Plugins (vali) ---
             plugins::vali_generate,
             plugins::vali_download,

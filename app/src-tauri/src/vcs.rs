@@ -138,7 +138,7 @@ pub async fn store_commit(
     let path = storage::commit_delta_path(&map_id, &id)?;
     let (added, removed_n, modified) = match pre_bake {
         Some((created, removed, a, r, m)) => {
-            storage::write_arrow_ipc(&path, &arrow_bridge::delta_to_batch(&created, &removed))?;
+            storage::write_arrow_ipc_compressed(&path, &arrow_bridge::delta_to_batch(&created, &removed))?;
             (a, r, m)
         }
         None if genesis => {
@@ -155,7 +155,7 @@ pub async fn store_commit(
                 vcs_delta::materialize_commit(&conn, &map_id, parent_id.as_ref().unwrap())?;
             let (created, removed, a, r, m) =
                 vcs_delta::diff_states(&parent_state, &current_fallback);
-            storage::write_arrow_ipc(&path, &arrow_bridge::delta_to_batch(&created, &removed))?;
+            storage::write_arrow_ipc_compressed(&path, &arrow_bridge::delta_to_batch(&created, &removed))?;
             (a, r, m)
         }
     };
@@ -263,4 +263,68 @@ pub fn store_get_commit_delta(map_id: String, commit_id: String) -> AppResult<Co
     let batch = storage::read_arrow_ipc(&path)?;
     let (created, removed) = arrow_bridge::batch_to_delta(&batch);
     Ok(CommitDelta { created, removed })
+}
+
+/// Drop older versions and keep the latest commit as a new genesis snapshot.
+#[tauri::command]
+#[specta::specta]
+pub async fn store_collapse_history(
+    state: State<'_, StoreState>,
+    map_id: String,
+) -> AppResult<u32> {
+    let conn = storage::open_db()?;
+    let latest: Option<String> = conn
+        .query_row(
+            "SELECT id FROM commits WHERE map_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            params![map_id],
+            |r| r.get(0),
+        )
+        .ok();
+    let Some(latest) = latest else {
+        return Ok(0);
+    };
+    let count: u32 = conn.query_row(
+        "SELECT COUNT(*) FROM commits WHERE map_id = ?1",
+        params![map_id],
+        |r| r.get(0),
+    )?;
+    if count <= 1 {
+        return Ok(0);
+    }
+
+    let materialized = vcs_delta::materialize_commit(&conn, &map_id, &latest)?;
+    let locs: Vec<Location> = materialized.into_values().collect();
+    let mgr = state.lock()?;
+    if mgr.stores.contains_key(&map_id) || mgr.window_map.values().any(|id| id == &map_id) {
+        return Err(crate::types::AppError(
+            "close this map in every window before collapsing its history".into(),
+        ));
+    }
+    drop(mgr);
+
+    let dir = storage::commit_dir(&map_id)?;
+    let now = now_iso();
+    let nonce = uuid::Uuid::new_v4();
+    let id = sha256_hex(format!("collapse\n{latest}\n{now}\n{nonce}").as_bytes());
+    let path = storage::commit_delta_path(&map_id, &id)?;
+    storage::write_arrow_ipc_compressed(&path, &arrow_bridge::locations_to_batch(&locs))?;
+
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM commits WHERE map_id = ?1", params![map_id])?;
+    tx.execute(
+        "INSERT INTO commits (id, map_id, parent_id, message, tree_hash, added, removed, modified, location_count, created_at)
+         VALUES (?1, ?2, NULL, ?3, NULL, ?4, 0, 0, ?4, ?5)",
+        params![id, map_id, "Collapsed history", locs.len() as u32, now],
+    )?;
+    tx.commit()?;
+
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p != path {
+                let _ = std::fs::remove_file(p);
+            }
+        }
+    }
+    Ok(count - 1)
 }

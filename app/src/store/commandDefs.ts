@@ -42,6 +42,7 @@ import {
 	mdiTagOffOutline,
 	mdiLayersOutline,
 	mdiLayersTripleOutline,
+	mdiMapMarkerMultipleOutline,
 	mdiCompassOffOutline,
 	mdiImageOutline,
 	mdiImageOffOutline,
@@ -52,6 +53,8 @@ import {
 	mdiFileDocumentOutline,
 	mdiGraphOutline,
 	mdiCameraControl,
+	mdiPaletteOutline,
+	mdiTagEditOutline,
 } from "@mdi/js";
 import { registerCommand, type CommandDef } from "./commands";
 import {
@@ -74,7 +77,7 @@ import {
 	toggleGhostAllSelections,
 } from "./useMapStore";
 import { hasCommitDiff } from "./commitDiff";
-import { MAP_EMBED_PREFS, MAP_TYPES } from "./mapEmbedPrefs";
+import { MAP_EMBED_PREFS, MAP_TYPES, MARKER_STYLES } from "./mapEmbedPrefs";
 import { getLocal, setLocal } from "@/lib/hooks/useLocalStorage";
 import { loadGeoJSON } from "@/lib/util/loadGeoJSON";
 import { downloadBlob } from "@/lib/util/util";
@@ -82,6 +85,7 @@ import { toast } from "@/lib/util/toast";
 import { toggleSeenOverlay } from "@/lib/seen/seenOverlay";
 import { selectReviewedHistory } from "@/lib/review/review";
 import { openDialog } from "./dialogBus";
+import { otherSelections, removeTags, selectedTagIds } from "./tagOps";
 import { msg, t } from "@/lib/i18n";
 import { isExpandingSvLinks, stopExpandSvLinks } from "@/lib/sv/expandLinks";
 
@@ -132,6 +136,21 @@ const COMMANDS = {
 		group: msg("Map"),
 		defaultBinding: "k",
 		execute: stepBasemap(1),
+		enabled: requiresMap,
+	},
+	"cycle-marker-style": {
+		label: msg("Cycle marker style"),
+		icon: mdiMapMarkerMultipleOutline,
+		group: msg("Map"),
+		aliases: ["pin", "circle", "arrow"],
+		execute: () => {
+			const prefs = getLocal(MAP_EMBED_PREFS);
+			const i = MARKER_STYLES.indexOf(prefs.markerStyle);
+			setLocal(MAP_EMBED_PREFS, {
+				...prefs,
+				markerStyle: MARKER_STYLES[(i + 1) % MARKER_STYLES.length],
+			});
+		},
 		enabled: requiresMap,
 	},
 	import: {
@@ -490,6 +509,58 @@ const COMMANDS = {
 			);
 		},
 		enabled: () => getActiveSelections().some((s) => s.selector.type === "Tag"),
+	},
+	"remove-selected-tags": {
+		label: msg("Remove selected tags"),
+		icon: mdiTagRemove,
+		group: msg("Tags"),
+		execute: () => void removeTags(selectedTagIds()),
+		enabled: () => selectedTagIds().length > 0,
+	},
+	"remove-selected-tags-from-other-selections": {
+		label: msg("Remove selected tags from other selections"),
+		icon: mdiTagRemove,
+		group: msg("Tags"),
+		execute: () => {
+			const ids = selectedTagIds();
+			void removeTags(ids, otherSelections(ids));
+		},
+		enabled: () => selectedTagIds().length > 0 && otherSelections(selectedTagIds()).selections.length > 0,
+	},
+	"rename-selected-tags": {
+		label: msg("Rename selected tags..."),
+		icon: mdiTagEditOutline,
+		group: msg("Tags"),
+		execute: () => {
+			const ids = selectedTagIds();
+			openDialog("rename-tags", {
+				tagIds: ids,
+				name: getMapState().tags[ids[0]]?.name ?? "",
+				scope: null,
+			});
+		},
+		enabled: () => selectedTagIds().length > 0,
+	},
+	"rename-selected-tags-in-other-selections": {
+		label: msg("Rename selected tags in other selections..."),
+		icon: mdiTagEditOutline,
+		group: msg("Tags"),
+		execute: () => {
+			const ids = selectedTagIds();
+			openDialog("rename-tags", {
+				tagIds: ids,
+				name: getMapState().tags[ids[0]]?.name ?? "",
+				scope: otherSelections(ids),
+			});
+		},
+		enabled: () => selectedTagIds().length > 0 && otherSelections(selectedTagIds()).selections.length > 0,
+	},
+	"recolor-selected-tags": {
+		label: msg("Recolor selected tags..."),
+		icon: mdiPaletteOutline,
+		group: msg("Tags"),
+		execute: () => openDialog("recolor-tags", { tagIds: selectedTagIds(), root: null }),
+		enabled: () => selectedTagIds().length > 0,
 	},
 	"tag-download-csv": {
 		label: msg("Download tag counts as CSV"),

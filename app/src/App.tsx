@@ -22,6 +22,7 @@ import { ManualSearch } from "@/components/manual/ManualSearch";
 import { useHotkey } from "@/lib/hooks/useHotkey";
 import { useBinding } from "@/lib/util/hotkeys";
 import { useSetting, useSettings, CSS_VAR_SETTINGS } from "@/store/settings";
+import { isWeb } from "@/lib/util/util";
 import { useLocalStorage, persisted } from "@/lib/hooks/useLocalStorage";
 import { MAP_EMBED_PREFS } from "@/store/mapEmbedPrefs";
 import "@/lib/render/renderStats"; // installs the window.__mmaPerf harness bridge
@@ -147,9 +148,15 @@ function AppChrome() {
 	const [showPlugins, setShowPlugins] = useState(false);
 	const [manualSearchOpen, setManualSearchOpen] = useState(false);
 
-	useHotkey(useBinding("appZoomIn"), () => stepAppZoom(0.1));
-	useHotkey(useBinding("appZoomOut"), () => stepAppZoom(-0.1));
-	useHotkey(useBinding("appZoomReset"), () => setAppZoom(1));
+	useHotkey(useBinding("appZoomIn"), () => {
+		if (!isWeb()) stepAppZoom(0.1);
+	});
+	useHotkey(useBinding("appZoomOut"), () => {
+		if (!isWeb()) stepAppZoom(-0.1);
+	});
+	useHotkey(useBinding("appZoomReset"), () => {
+		if (!isWeb()) setAppZoom(1);
+	});
 	useHotkey(useBinding("toggleStats"), () => setShowStats((s) => !s));
 	useHotkey(useBinding("openManualSearch"), () => setManualSearchOpen((v) => !v));
 	useHotkey(useBinding("toggleSettings"), () => setShowSettings((v) => !v));

@@ -119,6 +119,8 @@ async function doLoadScene(markerStyle: MarkerStyle, mc?: RGB): Promise<void> {
 }
 
 export function clearScene() {
+	loadToken++;
+	loadRequested++;
 	scene.clear();
 	emitEvent("scene:changed");
 }

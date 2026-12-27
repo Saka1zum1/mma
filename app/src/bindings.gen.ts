@@ -250,6 +250,15 @@ export const commands = {
 	storeCountryDistribution: (selector: Selector, level: string) => __TAURI_INVOKE<([string, number])[]>("store_country_distribution", { selector, level }),
 	/**  Find all locations within `radius_m` metres of (`lat`, `lng`). */
 	storeFindNearby: (lat: number, lng: number, radiusM: number) => __TAURI_INVOKE<Location[]>("store_find_nearby", { lat, lng, radiusM }).then((v) => (v.map(i=>i) as typeof v)),
+	/**  Score each of `ids` with the map's duplicate preference, best first. */
+	storeRankDuplicates: (ids: number[], score: string | null) => __TAURI_INVOKE<DuplicateRank[]>("store_rank_duplicates", { ids, score }).then((v) => (v.map(i=>({...i,score:i.score==null?i.score:i.score})) as typeof v)),
+	/**
+	 *  Merge `ids` into one survivor. `keep_id` forces that location to win; otherwise the
+	 *  map's duplicate score picks it. Tags are unioned. One undoable edit.
+	 */
+	storeMergeLocations: (ids: number[], keepId: number | null, score: string | null) => __TAURI_INVOKE<MutationResult>("store_merge_locations", { ids, keepId, score }).then((v) => (({...v,delta:({...v.delta,added:v.delta.added.map(i=>i),updated:v.delta.updated.map(i=>({...i,lng:i.lng==null?i.lng:i.lng,lat:i.lat==null?i.lat:i.lat,heading:i.heading==null?i.heading:i.heading}))}),newFieldDefs:v.newFieldDefs==null?v.newFieldDefs:Object.fromEntries(Object.entries(v.newFieldDefs).map(([k,v])=>[k,({...v,comparison:v.comparison==null?v.comparison:v.comparison})]))}) as typeof v)),
+	/**  Group locations by the value of `expr`, stringified. */
+	storeGroupByExpr: (selector: Selector, expr: string) => __TAURI_INVOKE<PartitionBucket[]>("store_group_by_expr", { selector, expr }).then((v) => (v.map(i=>({...i,bin:i.bin==null?i.bin:i.bin.map(i=>i)})) as typeof v)),
 	/**  The closest alive location to (`lat`, `lng`), if the map has any. */
 	storeFindNearest: (lat: number, lng: number) => __TAURI_INVOKE<Location | null>("store_find_nearest", { lat, lng }).then((v) => (v==null?v:v as typeof v)),
 	/**
@@ -525,6 +534,8 @@ export const commands = {
 	storeCheckoutCommit: (mapId: string, commitId: string) => __TAURI_INVOKE<null>("store_checkout_commit", { mapId, commitId }),
 	/**  Read a single commit's delta (created/removed locations) for the diff viewer. */
 	storeGetCommitDelta: (mapId: string, commitId: string) => __TAURI_INVOKE<CommitDelta>("store_get_commit_delta", { mapId, commitId }).then((v) => (({...v,created:v.created.map(i=>i),removed:v.removed.map(i=>i)}) as typeof v)),
+	/**  Drop older versions and keep the latest commit as a new genesis snapshot. */
+	storeCollapseHistory: (mapId: string) => __TAURI_INVOKE<number>("store_collapse_history", { mapId }),
 	/**
 	 *  Generate locations from a Vali map definition (JSON/JSONC text). Missing country
 	 *  data is auto-downloaded like the Vali CLI. Returns the generated locations.
@@ -809,6 +820,11 @@ export type DbStats = {
 export type DbTableInfo = {
 	name: string,
 	rows: number,
+};
+
+export type DuplicateRank = {
+	id: number,
+	score: number | null,
 };
 
 /**
@@ -1971,7 +1987,9 @@ export type Selector = { type: "Locations"; locations: number[]; name: string | 
  */
 { type: "Ranked"; 
 /**  What to rank; `None` ranks the whole map. */
-selection: Selection | null; expr: string; k: number | null; ascending: boolean };
+selection: Selection | null; expr: string; k: number | null; ascending: boolean } | 
+/**  Locations for which `expr` evaluates to a non-zero value. */
+{ type: "Where"; expr: string };
 
 export type SideCounts = {
 	create: number,

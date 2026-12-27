@@ -29,6 +29,8 @@ import { beginReview } from "@/lib/review/review";
 import { ToolBlock } from "@/components/primitives/ToolBlock";
 import { Button } from "@/components/primitives/Button";
 import { Checkbox } from "@/components/primitives/Checkbox";
+import { ExprInput, exprReady, useExprProblem } from "@/components/primitives/ExprInput";
+import { fieldExpr } from "@/store/expr";
 import { TextInput } from "@/components/primitives/TextInput";
 import { PluginToolbar } from "@/plugins/PluginPanels";
 import { fmt, formatDistance, distanceUnit } from "@/lib/util/format";
@@ -195,23 +197,31 @@ function RankedPanel({
 }) {
 	const fields = useExtraFieldKeys();
 	const field = fieldProp || fields[0]?.key || "";
+	const [exprMode, setExprMode] = useState(false);
+	const problem = useExprProblem(field);
 	return (
 		<form
 			className="selection-manager__inline-form"
 			onSubmit={(e) => {
 				e.preventDefault();
 				if (!field || count < 1) return;
+				if (exprMode && !exprReady(problem)) return;
 				addSelections([
 					{
 						type: "Ranked",
-						selection: buildSelection({ type: "Filter", field, op: "has", value: true }),
-						expr: field,
+						selection: exprMode
+							? null
+							: buildSelection({ type: "Filter", field, op: "has", value: true }),
+						expr: exprMode ? field : fieldExpr(field),
 						k: count,
 						ascending,
 					},
 				]);
 			}}
 		>
+			{exprMode ? (
+				<ExprInput value={field} onChange={setField} problem={problem} />
+			) : (
 			<NSelect value={field} onChange={(e) => setField(e.target.value)}>
 				{fields.map((f) => (
 					<option key={f.key} value={f.key}>
@@ -219,6 +229,11 @@ function RankedPanel({
 					</option>
 				))}
 			</NSelect>
+			)}
+			<label style={{ display: "flex", alignItems: "center", gap: 4 }}>
+				<Checkbox checked={exprMode} onChange={(e) => setExprMode(e.target.checked)} />
+				{t("Expression")}
+			</label>
 			<NSelect
 				value={ascending ? "bottom" : "top"}
 				onChange={(e) => setAscending(e.target.value === "bottom")}
@@ -404,6 +419,7 @@ export function MapOverview({ hidden }: { hidden?: boolean }) {
 									onSubmit={(field, op, value, value2, tzLocal) => {
 										addSelections([{ type: "Filter", field, op, value, value2, tzLocal }]);
 									}}
+									onSubmitExpr={(expr) => addSelections([{ type: "Where", expr }])}
 								/>
 							),
 						},

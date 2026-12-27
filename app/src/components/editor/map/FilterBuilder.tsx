@@ -19,6 +19,8 @@ import { Button } from "@/components/primitives/Button";
 import { TextInput } from "@/components/primitives/TextInput";
 import { mdiArrowRight, mdiArrowLeft } from "@mdi/js";
 import { t, msg } from "@/lib/i18n";
+import { ExprInput, exprReady, useExprProblem } from "@/components/primitives/ExprInput";
+import { Checkbox } from "@/components/primitives/Checkbox";
 
 const ALL_OPS: FilterOp[] = ["eq", "neq", "gt", "lt", "gte", "lte", "between", "has", "nothas"];
 const EQUALITY_OPS: FilterOp[] = ["eq", "neq", "has", "nothas"];
@@ -262,6 +264,7 @@ export function FilterForm({
 	persistKey,
 	submitLabel,
 	onSubmit,
+	onSubmitExpr,
 	onClose,
 }: {
 	initial?: FilterFormSeed;
@@ -274,6 +277,7 @@ export function FilterForm({
 		value2: string | number | undefined,
 		tzLocal: boolean,
 	) => void;
+	onSubmitExpr?: (expr: string) => void;
 	onClose?: () => void;
 }) {
 	const fields = useExtraFieldKeys();
@@ -291,6 +295,9 @@ export function FilterForm({
 	const [anyYear, setAnyYear] = useState(saved?.anyYear ?? false);
 	const [anyTime, setAnyTime] = useState(saved?.anyTime ?? false);
 	const [tzLocal, setTzLocal] = useState(saved?.tzLocal ?? false);
+	const [exprMode, setExprMode] = useState(false);
+	const [expr, setExpr] = useState("");
+	const exprProblem = useExprProblem(expr);
 	const fieldEntry = fields.find((f) => f.key === field);
 	const isArrayContains =
 		fieldEntry?.def.type === "array" && (op === "contains" || op === "notcontains");
@@ -445,6 +452,7 @@ export function FilterForm({
 			!anyYear &&
 			!anyTime &&
 			isNumeric &&
+			field !== "heading" &&
 			parsed != null &&
 			parsed2 != null &&
 			Number(parsed) > Number(parsed2)
@@ -482,9 +490,29 @@ export function FilterForm({
 			className="extra-filter-builder"
 			onSubmit={(e) => {
 				e.preventDefault();
+				if (exprMode) {
+					if (exprReady(exprProblem)) onSubmitExpr?.(expr.trim());
+					return;
+				}
 				handleAdd();
 			}}
 		>
+			{onSubmitExpr && (
+				<label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+					<Checkbox checked={exprMode} onChange={(e) => setExprMode(e.target.checked)} />
+					{t("Expression")}
+				</label>
+			)}
+			{exprMode ? (
+				<>
+					<ExprInput value={expr} onChange={setExpr} problem={exprProblem} />
+					<Button type="submit" disabled={!exprReady(exprProblem)}>
+						{submitLabel}
+					</Button>
+					{onClose && <Button onClick={onClose}>{t("Cancel")}</Button>}
+				</>
+			) : (
+			<>
 			<label>{t("Filter by metadata:")}</label>
 			<NSelect value={field} onChange={(e) => handleFieldChange(e.target.value)}>
 				{fields.length === 0 && <option value="">{t("No metadata yet")}</option>}
@@ -553,6 +581,8 @@ export function FilterForm({
 			)}
 			<Button type="submit">{submitLabel}</Button>
 			{onClose && <Button onClick={onClose}>{t("Cancel")}</Button>}
+			</>
+			)}
 		</form>
 	);
 }
@@ -565,6 +595,7 @@ export function FilterBuilder({ mapId }: { mapId: string }) {
 			onSubmit={(field, op, value, value2, tzLocal) =>
 				addSelections([{ type: "Filter", field, op, value, value2, tzLocal }])
 			}
+			onSubmitExpr={(expr) => addSelections([{ type: "Where", expr }])}
 		/>
 	);
 }

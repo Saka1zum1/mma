@@ -66,6 +66,8 @@ export interface GeneratorSettings {
 	/** How coverage-mode probes allocate over the road network: proportional to road
 	 *  density, evenly per area, or halfway between. */
 	distribution: "density" | "balanced" | "even";
+	/** Multiplier on Coverage probe density. 1 keeps the built-in keep rate. */
+	probeDensity: number;
 	samplingMode: SamplingMode;
 	/** Which street-view service a probe asks. Google tiles list a z17 photometa tile. */
 	provider: StreetViewProvider;
@@ -221,6 +223,7 @@ export const DEFAULT_SETTINGS: GeneratorSettings = {
 	zoomLevel: 0,
 	samplingMode: "random",
 	distribution: "density",
+	probeDensity: 1,
 	provider: "google",
 	traverse: {
 		startPanoId: "",

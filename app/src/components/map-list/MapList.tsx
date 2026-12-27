@@ -19,6 +19,7 @@ import { openMapWindow } from "@/lib/window";
 import { log, fireAndForget } from "@/lib/util/log";
 import { cmpVersion } from "@/lib/util/util";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { mapDataFilters } from "@/lib/tauri";
 import { cmd } from "@/lib/commands";
 import { mmaBufUrl, downloadBlob } from "@/lib/util/util";
 import { Collapsible } from "@base-ui-components/react/collapsible";
@@ -1005,7 +1006,7 @@ export function BulkActions() {
 	const handleImport = useCallback(async () => {
 		const selection = await openDialog({
 			multiple: true,
-			filters: [{ name: t("Map data"), extensions: ["json", "zip", "mmafolders"] }],
+			filters: mapDataFilters("json", "zip", "mmafolders"),
 		});
 		if (!selection) return;
 		const paths = Array.isArray(selection) ? selection : [selection];

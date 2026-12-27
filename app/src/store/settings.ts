@@ -222,6 +222,8 @@ export const DEFAULTS = {
 	 *  a gradient from descendant tag colors (fallback: tagFolderColor). */
 	tagFolderColorMode: "direct" as TagFolderColorMode,
 	tagFolderColor: { r: 136, g: 136, b: 136 } as RGB,
+	/** Color assigned to a newly created tag when the caller does not pick one. */
+	tagColor: { r: 60, g: 141, b: 188 } as RGB,
 	tagSortMode: "default" as TagSortMode,
 	/** Gap between tag pills (px), shared by flat and tree views via `--tag-gap`. */
 	tagGap: 6 as number,

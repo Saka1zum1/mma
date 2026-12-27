@@ -1,13 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { memo, useEffect, useRef, useState, useCallback } from "react";
 import { hasLoadAsPanoId, LocationFlag } from "@/types";
-import {
-	PANO_ZOOM,
-	SV_JUMP_RADIUS,
-	displayZoom,
-	zoomInStep,
-	zoomOutStep,
-} from "@/lib/sv/constants";
+import { SV_JUMP_RADIUS, zoomInStep, zoomOutStep } from "@/lib/sv/constants";
+import { panoZoomMin } from "@/lib/sv/panoSingleton";
+import { getViewportLockInfo, toggleViewportLock } from "@/lib/sv/viewportLock";
+import { useEvent } from "@/lib/events";
 import { google } from "@/lib/sv/opensv";
 import { lookupStreetView } from "@/lib/sv/lookup";
 import { shortenMapsUrl, mapsPanoUrl, fovForZoom, appendLinkTags } from "@/lib/sv/mapsLink";
@@ -47,6 +44,7 @@ import {
 	mdiImageFilterCenterFocus,
 	mdiMinus,
 	mdiHome,
+	mdiLockOutline,
 	mdiOpenInNew,
 	mdiLoading,
 	mdiCheck,
@@ -329,7 +327,7 @@ export function CompassControl({
 			}
 			const pov = animRef.current?.target ?? panorama.getPov();
 			const next = pointNorthFrame(pov.heading ?? 0, pov.pitch ?? 0);
-			if (next.lookDown) panorama.setZoom(PANO_ZOOM.min);
+			if (next.lookDown) panorama.setZoom(panoZoomMin(panorama));
 			animatePov(next);
 		},
 		[panorama, links, animatePov],
@@ -393,21 +391,22 @@ export function CompassControl({
 
 function ZoomControl({ panorama }: { panorama: google.maps.StreetViewPanorama }) {
 	const { t } = useT();
-	const [atMin, setAtMin] = useState(() => (panorama.getZoom() ?? 0) <= PANO_ZOOM.min);
+	const minZoom = () => panoZoomMin(panorama);
+	const [atMin, setAtMin] = useState(() => (panorama.getZoom() ?? 0) <= minZoom() + 1e-6);
 	usePanoEvent(panorama, "zoom_changed", () => {
-		setAtMin((panorama.getZoom() ?? 0) <= PANO_ZOOM.min);
+		setAtMin((panorama.getZoom() ?? 0) <= minZoom() + 1e-6);
 	});
 
 	const zoomIn = useCallback(() => {
-		panorama.setZoom(zoomInStep(panorama.getZoom()));
+		panorama.setZoom(zoomInStep(panorama.getZoom(), minZoom()));
 	}, [panorama]);
 
 	const zoomOut = useCallback(() => {
-		panorama.setZoom(zoomOutStep(panorama.getZoom()));
+		panorama.setZoom(zoomOutStep(panorama.getZoom(), minZoom()));
 	}, [panorama]);
 
 	const resetZoom = useCallback(() => {
-		panorama.setZoom(PANO_ZOOM.min);
+		panorama.setZoom(minZoom());
 	}, [panorama]);
 
 	return (
@@ -453,7 +452,9 @@ function ReturnToSpawnControl({
 		setHasChanged(
 			pov.heading !== location.heading ||
 				pov.pitch !== location.pitch ||
-				panorama.getZoom() !== displayZoom(location.zoom),
+				(location.zoom === 0
+					? panorama.getZoom() > panoZoomMin(panorama) + 1e-6
+					: panorama.getZoom() !== location.zoom),
 		);
 	}, [panorama, location]);
 	usePanoEvent(panorama, "pov_changed", checkChanged, [location]);
@@ -549,6 +550,40 @@ function PanoMetadataControl() {
 							{key}: {val == null ? "null" : String(val)}
 						</span>
 					))}
+			</div>
+		</div>
+	);
+}
+
+function ViewportLockControl({ panorama }: { panorama: google.maps.StreetViewPanorama }) {
+	const { t } = useT();
+	useEvent("viewport-lock:changed");
+	const lock = getViewportLockInfo();
+	const key = useBinding("viewportLock");
+	if (!lock) return null;
+	return (
+		<div
+			className="embed-controls__control"
+			data-position="right-top"
+			style={{ inset: "112px 0px auto auto" }}
+		>
+			<div className="map-control map-control--button">
+				<Tooltip
+					content={t("Unlock view ({key}): heading {heading}°, pitch {pitch}°, zoom {zoom}", {
+						key,
+						heading: lock.relHeading.toFixed(1),
+						pitch: lock.relPitch.toFixed(1),
+						zoom: lock.lockedZoom.toFixed(1),
+					})}
+					side="left"
+				>
+					<button
+						onClick={() => void toggleViewportLock(panorama)}
+						aria-label={t("Unlock view")}
+					>
+						<Icon path={mdiLockOutline} />
+					</button>
+				</Tooltip>
 			</div>
 		</div>
 	);
@@ -973,6 +1008,8 @@ export const PanoControls = memo(function PanoControls({
 					</div>
 				</div>
 			)}
+
+			<ViewportLockControl panorama={panorama} />
 
 			{vis.showCompass && <CompassControl panorama={panorama} />}
 

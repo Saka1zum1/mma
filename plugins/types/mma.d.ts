@@ -5,8 +5,8 @@ import * as _tauri_apps_api_window from '@tauri-apps/api/window';
 import * as _tauri_apps_api_webview from '@tauri-apps/api/webview';
 import * as __TAURI_EVENT from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
-import { Command } from '@tauri-apps/plugin-shell';
-import { open, save } from '@tauri-apps/plugin-dialog';
+import { Command as Command$1 } from '@tauri-apps/plugin-shell';
+import { open, save, DialogFilter } from '@tauri-apps/plugin-dialog';
 import * as react from 'react';
 import { ComponentType, SetStateAction, ComponentPropsWithRef, ReactNode, ComponentProps, CSSProperties, ElementType, ReactElement } from 'react';
 import { Dialog as Dialog$1 } from '@base-ui-components/react/dialog';
@@ -260,6 +260,15 @@ declare const commands$1: {
     storeCountryDistribution: (selector: Selector, level: string) => Promise<[string, number][]>;
     /**  Find all locations within `radius_m` metres of (`lat`, `lng`). */
     storeFindNearby: (lat: number, lng: number, radiusM: number) => Promise<Location[]>;
+    /**  Score each of `ids` with the map's duplicate preference, best first. */
+    storeRankDuplicates: (ids: number[], score: string | null) => Promise<DuplicateRank[]>;
+    /**
+     *  Merge `ids` into one survivor. `keep_id` forces that location to win; otherwise the
+     *  map's duplicate score picks it. Tags are unioned. One undoable edit.
+     */
+    storeMergeLocations: (ids: number[], keepId: number | null, score: string | null) => Promise<MutationResult>;
+    /**  Group locations by the value of `expr`, stringified. */
+    storeGroupByExpr: (selector: Selector, expr: string) => Promise<PartitionBucket[]>;
     /**  The closest alive location to (`lat`, `lng`), if the map has any. */
     storeFindNearest: (lat: number, lng: number) => Promise<Location | null>;
     /**
@@ -535,6 +544,8 @@ declare const commands$1: {
     storeCheckoutCommit: (mapId: string, commitId: string) => Promise<null>;
     /**  Read a single commit's delta (created/removed locations) for the diff viewer. */
     storeGetCommitDelta: (mapId: string, commitId: string) => Promise<CommitDelta>;
+    /**  Drop older versions and keep the latest commit as a new genesis snapshot. */
+    storeCollapseHistory: (mapId: string) => Promise<number>;
     /**
      *  Generate locations from a Vali map definition (JSON/JSONC text). Missing country
      *  data is auto-downloaded like the Vali CLI. Returns the generated locations.
@@ -1093,6 +1104,10 @@ type DbStats = {
 type DbTableInfo = {
     name: string;
     rows: number;
+};
+type DuplicateRank = {
+    id: number;
+    score: number | null;
 };
 /**
  *  Preview data for importing a file into the currently open map.
@@ -2331,6 +2346,11 @@ type Selector = {
     expr: string;
     k: number | null;
     ascending: boolean;
+} | 
+/**  Locations for which `expr` evaluates to a non-zero value. */
+{
+    type: "Where";
+    expr: string;
 };
 type SideCounts = {
     create: number;
@@ -3066,6 +3086,8 @@ declare function fieldCoverage(selector: Selector): Promise<[string, number][]>;
 /** Group the selected location set by a derived key - entirely in Rust, no locations fetched.
  *  Numeric bins arrive in bound order; projection keys are sorted naturally for display. */
 declare function partition(field: string, key: KeySpec, selector: Selector): Promise<PartitionBucket[]>;
+/** Group locations by a field expression's value. */
+declare function partitionExpr(expr: string, selector: Selector): Promise<PartitionBucket[]>;
 /** Materialize a selector's location rows -- by id, by selection, or the whole map.
  *  Rust picks the transport (inline vs staged file) by size. Missing ids are skipped.
  *  The heaviest read there is: every other projection answers without shipping rows.
@@ -3169,6 +3191,9 @@ declare function previewDuplicateGroups(distance: number): Promise<number[][]>;
 /** Merge each transitive duplicate group into one survivor (tags unioned), ranked by the
  *  map's duplicate preference. One undoable edit. */
 declare function mergeDuplicates(distance: number): Promise<void>;
+declare function rankDuplicates(ids: number[], score: string | null): Promise<DuplicateRank[]>;
+/** Merge `ids` into one location, keeping `keepId` and unioning tags. */
+declare function mergeDuplicateGroup(ids: number[], keepId: number): Promise<void>;
 /**
  * Prune duplicates within a resolved selection: keeps the most relevant location per
  * cluster (<= 25m) or thins to enforce spacing (> 25m). Returns the number pruned.
@@ -3218,6 +3243,8 @@ declare function openDuplicateLocation(loc: Location): void;
 declare function removeDuplicate(id: number): void;
 /** Close the duplicate-resolution panel and return to the overview. */
 declare function closeDuplicates(): void;
+/** Refresh the duplicate pane from the map after locations change. */
+declare function refreshDuplicates(): Promise<void>;
 /** Transition the editor pane, enforcing state invariants:
  *  leaving "location" clears the active location, leaving "plugin" clears the plugin id. */
 declare function setWorkArea(area: WorkArea): void;
@@ -3300,16 +3327,20 @@ declare const store_holdAutosave: typeof holdAutosave;
 declare const store_initStore: typeof initStore;
 declare const store_isolateSelection: typeof isolateSelection;
 declare const store_mapOpen: typeof mapOpen;
+declare const store_mergeDuplicateGroup: typeof mergeDuplicateGroup;
 declare const store_mergeDuplicates: typeof mergeDuplicates;
 declare const store_mutate: typeof mutate;
 declare const store_openDuplicateLocation: typeof openDuplicateLocation;
 declare const store_openStagedLocation: typeof openStagedLocation;
 declare const store_partition: typeof partition;
+declare const store_partitionExpr: typeof partitionExpr;
 declare const store_previewDuplicateGroups: typeof previewDuplicateGroups;
 declare const store_previewVirtualLocation: typeof previewVirtualLocation;
 declare const store_pruneDuplicates: typeof pruneDuplicates;
+declare const store_rankDuplicates: typeof rankDuplicates;
 declare const store_redo: typeof redo;
 declare const store_redoSelection: typeof redoSelection;
+declare const store_refreshDuplicates: typeof refreshDuplicates;
 declare const store_removeChildFromSelection: typeof removeChildFromSelection;
 declare const store_removeDuplicate: typeof removeDuplicate;
 declare const store_removeLocations: typeof removeLocations;
@@ -3355,7 +3386,7 @@ declare const store_updateTags: typeof updateTags;
 declare const store_useMapState: typeof useMapState;
 declare const store_waitForInflightPersist: typeof waitForInflightPersist;
 declare namespace store {
-  export { store_addLocations as addLocations, store_addSelections as addSelections, store_addTagToLocations as addTagToLocations, store_adoptMapPluginData as adoptMapPluginData, store_applyFieldOp as applyFieldOp, store_canRedoSelection as canRedoSelection, store_canUndoSelection as canUndoSelection, store_cancelAutosave as cancelAutosave, store_checkoutCommit as checkoutCommit, store_closeDuplicates as closeDuplicates, closeMap$1 as closeMap, store_commitMap as commitMap, store_composeSelections as composeSelections, store_countBy as countBy, store_countIn as countIn, store_createTags as createTags, store_currentSelection as currentSelection, store_decomposeChild as decomposeChild, store_deleteField as deleteField, store_deleteTags as deleteTags, store_discardOpenMap as discardOpenMap, store_duplicateLocation as duplicateLocation, store_emitBitmask as emitBitmask, store_exitPluginMode as exitPluginMode, store_exitProvidersMode as exitProvidersMode, store_fetchBounds as fetchBounds, store_fetchLocations as fetchLocations, store_fieldCoverage as fieldCoverage, store_fieldValues as fieldValues, store_flushSave as flushSave, store_getActiveSelections as getActiveSelections, store_getMapState as getMapState, store_getSelectedTagIds as getSelectedTagIds, store_getSelectedTagIdsDeep as getSelectedTagIdsDeep, store_getTag as getTag, store_getVisibleTags as getVisibleTags, store_holdAutosave as holdAutosave, store_initStore as initStore, store_isolateSelection as isolateSelection, store_mapOpen as mapOpen, store_mergeDuplicates as mergeDuplicates, store_mutate as mutate, store_openDuplicateLocation as openDuplicateLocation, openMap$1 as openMap, store_openStagedLocation as openStagedLocation, store_partition as partition, store_previewDuplicateGroups as previewDuplicateGroups, store_previewVirtualLocation as previewVirtualLocation, store_pruneDuplicates as pruneDuplicates, store_redo as redo, store_redoSelection as redoSelection, store_removeChildFromSelection as removeChildFromSelection, store_removeDuplicate as removeDuplicate, store_removeLocations as removeLocations, store_removeSelections as removeSelections, store_removeTagFromAllLocations as removeTagFromAllLocations, store_removeTagFromLocations as removeTagFromLocations, store_renameField as renameField, store_renameMap as renameMap, store_reorderSelection as reorderSelection, store_reorderTags as reorderTags, store_replacePolygonSelection as replacePolygonSelection, store_resetSelectionHistory as resetSelectionHistory, store_resetSelections as resetSelections, store_resolveIds as resolveIds, store_resolveLocation as resolveLocation, store_sampleFrom as sampleFrom, store_scheduleAutoCommit as scheduleAutoCommit, store_scheduleSave as scheduleSave, store_selectIntersection as selectIntersection, store_selectInverse as selectInverse, store_selectRandomFromSelection as selectRandomFromSelection, store_selectSpacedFromSelection as selectSpacedFromSelection, store_selectUnion as selectUnion, store_setActiveLocation as setActiveLocation, store_setMapExtraFields as setMapExtraFields, store_setPluginMode as setPluginMode, store_setPolygonName as setPolygonName, store_setSelectedLocationIds as setSelectedLocationIds, store_setSelectionColors as setSelectionColors, store_setWorkArea as setWorkArea, store_toggleGhostAllSelections as toggleGhostAllSelections, store_toggleGhostSelection as toggleGhostSelection, store_toggleManualSelection as toggleManualSelection, store_toggleProvidersMode as toggleProvidersMode, store_toggleTagSelections as toggleTagSelections, store_undo as undo, store_undoSelection as undoSelection, store_updateFilterSelection as updateFilterSelection, store_updateLocations as updateLocations, store_updateMapLabels as updateMapLabels, store_updateMapMeta as updateMapMeta, store_updateTags as updateTags, store_useMapState as useMapState, store_waitForInflightPersist as waitForInflightPersist };
+  export { store_addLocations as addLocations, store_addSelections as addSelections, store_addTagToLocations as addTagToLocations, store_adoptMapPluginData as adoptMapPluginData, store_applyFieldOp as applyFieldOp, store_canRedoSelection as canRedoSelection, store_canUndoSelection as canUndoSelection, store_cancelAutosave as cancelAutosave, store_checkoutCommit as checkoutCommit, store_closeDuplicates as closeDuplicates, closeMap$1 as closeMap, store_commitMap as commitMap, store_composeSelections as composeSelections, store_countBy as countBy, store_countIn as countIn, store_createTags as createTags, store_currentSelection as currentSelection, store_decomposeChild as decomposeChild, store_deleteField as deleteField, store_deleteTags as deleteTags, store_discardOpenMap as discardOpenMap, store_duplicateLocation as duplicateLocation, store_emitBitmask as emitBitmask, store_exitPluginMode as exitPluginMode, store_exitProvidersMode as exitProvidersMode, store_fetchBounds as fetchBounds, store_fetchLocations as fetchLocations, store_fieldCoverage as fieldCoverage, store_fieldValues as fieldValues, store_flushSave as flushSave, store_getActiveSelections as getActiveSelections, store_getMapState as getMapState, store_getSelectedTagIds as getSelectedTagIds, store_getSelectedTagIdsDeep as getSelectedTagIdsDeep, store_getTag as getTag, store_getVisibleTags as getVisibleTags, store_holdAutosave as holdAutosave, store_initStore as initStore, store_isolateSelection as isolateSelection, store_mapOpen as mapOpen, store_mergeDuplicateGroup as mergeDuplicateGroup, store_mergeDuplicates as mergeDuplicates, store_mutate as mutate, store_openDuplicateLocation as openDuplicateLocation, openMap$1 as openMap, store_openStagedLocation as openStagedLocation, store_partition as partition, store_partitionExpr as partitionExpr, store_previewDuplicateGroups as previewDuplicateGroups, store_previewVirtualLocation as previewVirtualLocation, store_pruneDuplicates as pruneDuplicates, store_rankDuplicates as rankDuplicates, store_redo as redo, store_redoSelection as redoSelection, store_refreshDuplicates as refreshDuplicates, store_removeChildFromSelection as removeChildFromSelection, store_removeDuplicate as removeDuplicate, store_removeLocations as removeLocations, store_removeSelections as removeSelections, store_removeTagFromAllLocations as removeTagFromAllLocations, store_removeTagFromLocations as removeTagFromLocations, store_renameField as renameField, store_renameMap as renameMap, store_reorderSelection as reorderSelection, store_reorderTags as reorderTags, store_replacePolygonSelection as replacePolygonSelection, store_resetSelectionHistory as resetSelectionHistory, store_resetSelections as resetSelections, store_resolveIds as resolveIds, store_resolveLocation as resolveLocation, store_sampleFrom as sampleFrom, store_scheduleAutoCommit as scheduleAutoCommit, store_scheduleSave as scheduleSave, store_selectIntersection as selectIntersection, store_selectInverse as selectInverse, store_selectRandomFromSelection as selectRandomFromSelection, store_selectSpacedFromSelection as selectSpacedFromSelection, store_selectUnion as selectUnion, store_setActiveLocation as setActiveLocation, store_setMapExtraFields as setMapExtraFields, store_setPluginMode as setPluginMode, store_setPolygonName as setPolygonName, store_setSelectedLocationIds as setSelectedLocationIds, store_setSelectionColors as setSelectionColors, store_setWorkArea as setWorkArea, store_toggleGhostAllSelections as toggleGhostAllSelections, store_toggleGhostSelection as toggleGhostSelection, store_toggleManualSelection as toggleManualSelection, store_toggleProvidersMode as toggleProvidersMode, store_toggleTagSelections as toggleTagSelections, store_undo as undo, store_undoSelection as undoSelection, store_updateFilterSelection as updateFilterSelection, store_updateLocations as updateLocations, store_updateMapLabels as updateMapLabels, store_updateMapMeta as updateMapMeta, store_updateTags as updateTags, store_useMapState as useMapState, store_waitForInflightPersist as waitForInflightPersist };
   export type { store_MapState as MapState };
 }
 
@@ -3462,6 +3493,14 @@ declare const COMMANDS: {
         icon: string;
         group: "Map";
         defaultBinding: string;
+        execute: () => void;
+        enabled: typeof requiresMap;
+    };
+    "cycle-marker-style": {
+        label: "Cycle marker style";
+        icon: string;
+        group: "Map";
+        aliases: string[];
         execute: () => void;
         enabled: typeof requiresMap;
     };
@@ -3787,6 +3826,41 @@ declare const COMMANDS: {
         execute: () => Promise<void>;
         enabled: () => boolean;
     };
+    "remove-selected-tags": {
+        label: "Remove selected tags";
+        icon: string;
+        group: "Tags";
+        execute: () => undefined;
+        enabled: () => boolean;
+    };
+    "remove-selected-tags-from-other-selections": {
+        label: "Remove selected tags from other selections";
+        icon: string;
+        group: "Tags";
+        execute: () => void;
+        enabled: () => boolean;
+    };
+    "rename-selected-tags": {
+        label: "Rename selected tags...";
+        icon: string;
+        group: "Tags";
+        execute: () => void;
+        enabled: () => boolean;
+    };
+    "rename-selected-tags-in-other-selections": {
+        label: "Rename selected tags in other selections...";
+        icon: string;
+        group: "Tags";
+        execute: () => void;
+        enabled: () => boolean;
+    };
+    "recolor-selected-tags": {
+        label: "Recolor selected tags...";
+        icon: string;
+        group: "Tags";
+        execute: () => void;
+        enabled: () => boolean;
+    };
     "tag-download-csv": {
         label: "Download tag counts as CSV";
         icon: string;
@@ -4090,6 +4164,8 @@ declare const DEFAULTS: {
      *  a gradient from descendant tag colors (fallback: tagFolderColor). */
     tagFolderColorMode: TagFolderColorMode;
     tagFolderColor: RGB;
+    /** Color assigned to a newly created tag when the caller does not pick one. */
+    tagColor: RGB;
     tagSortMode: TagSortMode;
     /** Gap between tag pills (px), shared by flat and tree views via `--tag-gap`. */
     tagGap: number;
@@ -4209,6 +4285,8 @@ declare const APP_SETTINGS: PersistedStore<{
      *  a gradient from descendant tag colors (fallback: tagFolderColor). */
     tagFolderColorMode: TagFolderColorMode;
     tagFolderColor: RGB;
+    /** Color assigned to a newly created tag when the caller does not pick one. */
+    tagColor: RGB;
     tagSortMode: TagSortMode;
     /** Gap between tag pills (px), shared by flat and tree views via `--tag-gap`. */
     tagGap: number;
@@ -4447,6 +4525,7 @@ declare const EVENT_DEFS: {
     "map:open-failed": string;
     "map:close": void;
     "store:changed": void;
+    "commands:changed": void;
     /** A plugin's data on the open map changed, including a write not yet saved. */
     "map-plugin:changed": void;
     "render:delta": RenderDelta;
@@ -4461,6 +4540,7 @@ declare const EVENT_DEFS: {
     "fullscreen:changed": void;
     "plugins:changed": void;
     "hotkeys:changed": void;
+    "gradients:changed": void;
     "toasts:changed": void;
     "jobs:changed": void;
     "bulkruns:changed": void;
@@ -4589,6 +4669,9 @@ declare function beginReview(ids: number[], source?: Selection): Promise<void>;
 declare function resumeReview(s: ReviewSession): Promise<void>;
 /** Mark the current location reviewed and step to the next one. */
 declare function reviewNext(): Promise<void>;
+/** Move to the location at `index` in the session's review order, clamped to it, without
+ *  marking anything reviewed. */
+declare function reviewJump(index: number): Promise<void>;
 /** Step back to the previous location in the session. */
 declare function reviewPrev(): Promise<void>;
 /** Delete the current location and advance FORWARD (like reviewNext) — to the item that
@@ -4627,6 +4710,7 @@ declare const review_resumeReview: typeof resumeReview;
 declare const review_retreat: typeof retreat;
 declare const review_reviewDelete: typeof reviewDelete;
 declare const review_reviewIndex: typeof reviewIndex;
+declare const review_reviewJump: typeof reviewJump;
 declare const review_reviewNext: typeof reviewNext;
 declare const review_reviewPrev: typeof reviewPrev;
 declare const review_reviewedHistoryIds: typeof reviewedHistoryIds;
@@ -4634,7 +4718,7 @@ declare const review_selectReviewSet: typeof selectReviewSet;
 declare const review_selectReviewedHistory: typeof selectReviewedHistory;
 declare const review_useReviewSession: typeof useReviewSession;
 declare namespace review {
-  export { review_advance as advance, review_beginReview as beginReview, review_cancelReview as cancelReview, review_deleteSession as deleteSession, review_getReviewSession as getReviewSession, review_isAtStart as isAtStart, review_isCurrentReviewed as isCurrentReviewed, review_listSessions as listSessions, review_pruneSession as pruneSession, review_renameReview as renameReview, review_resumeReview as resumeReview, review_retreat as retreat, review_reviewDelete as reviewDelete, review_reviewIndex as reviewIndex, review_reviewNext as reviewNext, review_reviewPrev as reviewPrev, review_reviewedHistoryIds as reviewedHistoryIds, review_selectReviewSet as selectReviewSet, review_selectReviewedHistory as selectReviewedHistory, review_useReviewSession as useReviewSession };
+  export { review_advance as advance, review_beginReview as beginReview, review_cancelReview as cancelReview, review_deleteSession as deleteSession, review_getReviewSession as getReviewSession, review_isAtStart as isAtStart, review_isCurrentReviewed as isCurrentReviewed, review_listSessions as listSessions, review_pruneSession as pruneSession, review_renameReview as renameReview, review_resumeReview as resumeReview, review_retreat as retreat, review_reviewDelete as reviewDelete, review_reviewIndex as reviewIndex, review_reviewJump as reviewJump, review_reviewNext as reviewNext, review_reviewPrev as reviewPrev, review_reviewedHistoryIds as reviewedHistoryIds, review_selectReviewSet as selectReviewSet, review_selectReviewedHistory as selectReviewedHistory, review_useReviewSession as useReviewSession };
   export type { review_PruneResult as PruneResult };
 }
 
@@ -4649,23 +4733,158 @@ declare namespace commands {
   export type { commands_Cmd as Cmd };
 }
 
+export type CommandGroup = "Map" | "Selections" | "Bulk Operations" | "Tags";
+export interface CommandDef {
+    label: string;
+    icon?: string;
+    group: CommandGroup;
+    defaultBinding?: string;
+    aliases?: string[];
+    execute: () => void;
+    enabled?: () => boolean;
+}
+export interface Command extends CommandDef {
+    id: string;
+}
+declare function registerCommand(cmd: Command): () => void;
+declare function getCommands(): readonly Command[];
+declare function getCommand(id: string): Command | undefined;
+declare function togglePinnedCommand(id: string): void;
+declare function movePinnedCommand(index: number, direction: -1 | 1): void;
+declare function removePinnedAt(index: number): void;
+declare function insertSeparator(index: number, position: "before" | "after"): void;
+declare function reorderPinned(fromIndex: number, toIndex: number): void;
+
+export type palette_Command = Command;
+export type palette_CommandDef = CommandDef;
+export type palette_CommandGroup = CommandGroup;
+declare const palette_getCommand: typeof getCommand;
+declare const palette_getCommands: typeof getCommands;
+declare const palette_insertSeparator: typeof insertSeparator;
+declare const palette_movePinnedCommand: typeof movePinnedCommand;
+declare const palette_registerCommand: typeof registerCommand;
+declare const palette_removePinnedAt: typeof removePinnedAt;
+declare const palette_reorderPinned: typeof reorderPinned;
+declare const palette_togglePinnedCommand: typeof togglePinnedCommand;
+declare namespace palette {
+  export { palette_getCommand as getCommand, palette_getCommands as getCommands, palette_insertSeparator as insertSeparator, palette_movePinnedCommand as movePinnedCommand, palette_registerCommand as registerCommand, palette_removePinnedAt as removePinnedAt, palette_reorderPinned as reorderPinned, palette_togglePinnedCommand as togglePinnedCommand };
+  export type { palette_Command as Command, palette_CommandDef as CommandDef, palette_CommandGroup as CommandGroup };
+}
+
+/** A color pinned to a point on a gradient: 0 is its start and 1 its end. @api @unstable */
+export interface GradientStop {
+    color: [number, number, number];
+    pos: number;
+}
+/** A named color gradient, its stops in order of position. @api @unstable */
+export interface Gradient {
+    id: string;
+    name: string;
+    stops: GradientStop[];
+}
+declare const MIN_STOPS = 2;
+/** Stops for `colors` spaced evenly from start to end. @api @unstable */
+declare function evenStops(colors: [number, number, number][]): GradientStop[];
+/** The built-in gradients. @api @unstable */
+declare const GRADIENTS: Gradient[];
+/** The color `stops` give at `t`, from 0 at the start to 1 at the end. @api @unstable */
+declare function colorAt(stops: GradientStop[], t: number): [number, number, number];
+/** `n` colors evenly spaced along `stops`, from start to end. @api @unstable */
+declare function gradientSpread(stops: GradientStop[], n: number): [number, number, number][];
+declare function gradientCss(stops: GradientStop[]): string;
+/** `stops` run the other way. @api @unstable */
+declare function reverseStops(stops: GradientStop[]): GradientStop[];
+/** `stops` with the one at `index` moved to `pos`, and where it sits after the move. */
+declare function moveStop(stops: GradientStop[], index: number, pos: number): {
+    stops: GradientStop[];
+    index: number;
+};
+/** `stops` with one added at `pos` in the color the gradient already has there. */
+declare function addStopAt(stops: GradientStop[], pos: number): {
+    stops: GradientStop[];
+    index: number;
+};
+declare function removeStop(stops: GradientStop[], index: number): GradientStop[];
+declare function setStopColor(stops: GradientStop[], index: number, color: [number, number, number]): GradientStop[];
+
+declare const gradientLib_GRADIENTS: typeof GRADIENTS;
+export type gradientLib_Gradient = Gradient;
+export type gradientLib_GradientStop = GradientStop;
+declare const gradientLib_MIN_STOPS: typeof MIN_STOPS;
+declare const gradientLib_addStopAt: typeof addStopAt;
+declare const gradientLib_colorAt: typeof colorAt;
+declare const gradientLib_evenStops: typeof evenStops;
+declare const gradientLib_gradientCss: typeof gradientCss;
+declare const gradientLib_gradientSpread: typeof gradientSpread;
+declare const gradientLib_moveStop: typeof moveStop;
+declare const gradientLib_removeStop: typeof removeStop;
+declare const gradientLib_reverseStops: typeof reverseStops;
+declare const gradientLib_setStopColor: typeof setStopColor;
+declare namespace gradientLib {
+  export { gradientLib_GRADIENTS as GRADIENTS, gradientLib_MIN_STOPS as MIN_STOPS, gradientLib_addStopAt as addStopAt, gradientLib_colorAt as colorAt, gradientLib_evenStops as evenStops, gradientLib_gradientCss as gradientCss, gradientLib_gradientSpread as gradientSpread, gradientLib_moveStop as moveStop, gradientLib_removeStop as removeStop, gradientLib_reverseStops as reverseStops, gradientLib_setStopColor as setStopColor };
+  export type { gradientLib_Gradient as Gradient, gradientLib_GradientStop as GradientStop };
+}
+
+/** Color gradients: the built-in ones, and the ones made on this device. @api @unstable */
+declare const Gradients: {
+    /** The gradients made on this device. */
+    custom: () => Gradient[];
+    /** The gradients made on this device, re-rendering when they change. */
+    useCustom: () => Gradient[];
+    /** The gradient `id` names: a built-in one, one made on this device, or one of `others`. */
+    find: (id: string, others?: readonly Gradient[]) => Gradient | undefined;
+    /** Add an editable copy of `from` and return it. */
+    add: (from: Gradient) => Gradient;
+    /** Change a gradient made on this device. */
+    update: (id: string, patch: Partial<Omit<Gradient, "id">>) => void;
+    /** Delete a gradient made on this device. */
+    remove: (id: string) => void;
+    /** Keep `gradient` on this device, replacing any earlier one with the same id. */
+    upsert: (gradient: Gradient) => void;
+};
+
+declare const gradients_Gradients: typeof Gradients;
+declare namespace gradients {
+  export {
+    gradients_Gradients as Gradients,
+  };
+}
+
+/** An expression reading the field `key`, whatever characters it holds. @api @unstable */
+declare const fieldExpr: (key: string) => string;
+/** The field an expression reads when reading one field is all it does, else null. */
+declare function fieldOfExpr(expr: string): string | null;
+
+declare const expr_fieldExpr: typeof fieldExpr;
+declare const expr_fieldOfExpr: typeof fieldOfExpr;
+declare namespace expr {
+  export {
+    expr_fieldExpr as fieldExpr,
+    expr_fieldOfExpr as fieldOfExpr,
+  };
+}
+
 /** Tauri primitives, handed to plugins as-is. */
 
 declare const shell: {
-    Command: typeof Command;
+    Command: typeof Command$1;
 };
 declare const dialog: {
     open: typeof open;
     save: typeof save;
 };
+/** The file types an import picker offers: map data with these extensions, then every file. */
+declare const mapDataFilters: (...extensions: string[]) => DialogFilter[];
 
 declare const tauri_dialog: typeof dialog;
 declare const tauri_invoke: typeof invoke;
+declare const tauri_mapDataFilters: typeof mapDataFilters;
 declare const tauri_shell: typeof shell;
 declare namespace tauri {
   export {
     tauri_dialog as dialog,
     tauri_invoke as invoke,
+    tauri_mapDataFilters as mapDataFilters,
     tauri_shell as shell,
   };
 }
@@ -4983,12 +5202,34 @@ declare function DialogContent({ className, title, size, initialFocus, children,
     headerExtra?: ReactNode;
 }): react.JSX.Element;
 
+declare function TextInput({ className, ...props }: ComponentPropsWithRef<"input">): react.JSX.Element;
+
+/** A one-line expression input, coloured while something is wrong with it. Hovering it, or
+ *  leaving it wrong for a few seconds, says what in a tooltip. */
+declare function ExprInput({ value, onChange, problem, ...input }: {
+    value: string;
+    onChange: (value: string) => void;
+    problem: ExprError | null | undefined;
+} & Omit<ComponentProps<typeof TextInput>, "value" | "onChange" | "type">): react.JSX.Element;
+
 /** Country flag from the bundled SVG set. Renders nothing for a missing or malformed code. */
 declare function Flag({ code, height, className, }: {
     code: string | null | undefined;
     height?: number;
     className?: string;
 }): react.JSX.Element | null;
+
+/** Pick a gradient: the built-in ones, the ones made on this device, and any `extra` ones a
+ *  caller brings. A gradient made here can be edited and deleted; the rest are copied first. */
+declare function GradientPicker({ value, onChange, extra, reversed, }: {
+    /** The picked gradient's id. */
+    value: string;
+    onChange: (id: string) => void;
+    /** Gradients listed that cannot be edited here, such as ones a map carries. */
+    extra?: readonly Gradient[];
+    /** Show every gradient run the other way. */
+    reversed?: boolean;
+}): react.JSX.Element;
 
 /** A line of secondary text, optionally marked as a warning or an error. */
 declare function Hint({ tone, children }: {
@@ -5211,8 +5452,6 @@ export type TagPillProps<E extends ElementType> = TagPillOwnProps & {
  *  goes through here, so the look changes in one place. */
 declare function TagPill<E extends ElementType = "span">({ as, color, label, count, small, button, children, ...rest }: TagPillProps<E>): react.JSX.Element;
 
-declare function TextInput({ className, ...props }: ComponentPropsWithRef<"input">): react.JSX.Element;
-
 export interface ToolBlockProps {
     title: string;
     className?: string;
@@ -5258,8 +5497,10 @@ declare const primitives_DialogContent: typeof DialogContent;
 export type primitives_DialogProps = DialogProps;
 declare const primitives_DialogTrigger: typeof DialogTrigger;
 declare const primitives_EmptyState: typeof EmptyState;
+declare const primitives_ExprInput: typeof ExprInput;
 declare const primitives_Field: typeof Field;
 declare const primitives_Flag: typeof Flag;
+declare const primitives_GradientPicker: typeof GradientPicker;
 declare const primitives_Hint: typeof Hint;
 declare const primitives_HotkeyInput: typeof HotkeyInput;
 declare const primitives_Icon: typeof Icon;
@@ -5287,7 +5528,7 @@ declare const primitives_ToolBlock: typeof ToolBlock;
 declare const primitives_Tooltip: typeof Tooltip;
 declare const primitives_useCloseDialog: typeof useCloseDialog;
 declare namespace primitives {
-  export { primitives_Bar as Bar, primitives_Button as Button, primitives_Checkbox as Checkbox, primitives_ColorPicker as ColorPicker, primitives_CoverageBar as CoverageBar, primitives_DatePicker as DatePicker, primitives_Dialog as Dialog, primitives_DialogContent as DialogContent, primitives_DialogTrigger as DialogTrigger, primitives_EmptyState as EmptyState, primitives_Field as Field, primitives_Flag as Flag, primitives_Hint as Hint, primitives_HotkeyInput as HotkeyInput, primitives_Icon as Icon, primitives_IconButton as IconButton, primitives_InfoButton as InfoButton, primitives_NSelect as NSelect, primitives_Notice as Notice, primitives_ProgressRow as ProgressRow, primitives_Radio as Radio, primitives_Section as Section, primitives_SegmentedControl as SegmentedControl, primitives_SelectorPicker as SelectorPicker, primitives_SettingRow as SettingRow, primitives_Sidebar as Sidebar, primitives_Slider as Slider, primitives_Spinner as Spinner, primitives_SuggestInput as SuggestInput, primitives_Switch as Switch, primitives_SwitchRow as SwitchRow, primitives_TagPill as TagPill, primitives_TagPillButton as TagPillButton, primitives_TextInput as TextInput, primitives_ToolBlock as ToolBlock, primitives_Tooltip as Tooltip, primitives_useCloseDialog as useCloseDialog };
+  export { primitives_Bar as Bar, primitives_Button as Button, primitives_Checkbox as Checkbox, primitives_ColorPicker as ColorPicker, primitives_CoverageBar as CoverageBar, primitives_DatePicker as DatePicker, primitives_Dialog as Dialog, primitives_DialogContent as DialogContent, primitives_DialogTrigger as DialogTrigger, primitives_EmptyState as EmptyState, primitives_ExprInput as ExprInput, primitives_Field as Field, primitives_Flag as Flag, primitives_GradientPicker as GradientPicker, primitives_Hint as Hint, primitives_HotkeyInput as HotkeyInput, primitives_Icon as Icon, primitives_IconButton as IconButton, primitives_InfoButton as InfoButton, primitives_NSelect as NSelect, primitives_Notice as Notice, primitives_ProgressRow as ProgressRow, primitives_Radio as Radio, primitives_Section as Section, primitives_SegmentedControl as SegmentedControl, primitives_SelectorPicker as SelectorPicker, primitives_SettingRow as SettingRow, primitives_Sidebar as Sidebar, primitives_Slider as Slider, primitives_Spinner as Spinner, primitives_SuggestInput as SuggestInput, primitives_Switch as Switch, primitives_SwitchRow as SwitchRow, primitives_TagPill as TagPill, primitives_TagPillButton as TagPillButton, primitives_TextInput as TextInput, primitives_ToolBlock as ToolBlock, primitives_Tooltip as Tooltip, primitives_useCloseDialog as useCloseDialog };
   export type { primitives_DialogProps as DialogProps, primitives_SegmentedOption as SegmentedOption };
 }
 
@@ -5656,6 +5897,8 @@ export interface ResolvedPano {
 
 declare let singletonPano: google.maps.StreetViewPanorama | null;
 declare const singletonDiv: HTMLDivElement;
+/** Widest zoom this viewer can show, from its current panel size. */
+declare function panoZoomMin(pano?: google.maps.StreetViewPanorama | null): number;
 /** The viewer snapshots its container once per trigger, so a mid-layout read needs the next frame too. */
 declare function retriggerPanoResize(pano: google.maps.StreetViewPanorama | null | undefined): void;
 declare function getPanorama(): google.maps.StreetViewPanorama | null;
@@ -5675,6 +5918,7 @@ declare const panoSingleton_capturePov: typeof capturePov;
 declare const panoSingleton_clearSingletonPano: typeof clearSingletonPano;
 declare const panoSingleton_getPanorama: typeof getPanorama;
 declare const panoSingleton_loadSeenPano: typeof loadSeenPano;
+declare const panoSingleton_panoZoomMin: typeof panoZoomMin;
 declare const panoSingleton_retriggerPanoResize: typeof retriggerPanoResize;
 declare const panoSingleton_singletonDiv: typeof singletonDiv;
 declare const panoSingleton_singletonPano: typeof singletonPano;
@@ -5686,6 +5930,7 @@ declare namespace panoSingleton {
     panoSingleton_clearSingletonPano as clearSingletonPano,
     panoSingleton_getPanorama as getPanorama,
     panoSingleton_loadSeenPano as loadSeenPano,
+    panoSingleton_panoZoomMin as panoZoomMin,
     panoSingleton_retriggerPanoResize as retriggerPanoResize,
     panoSingleton_singletonDiv as singletonDiv,
     panoSingleton_singletonPano as singletonPano,
@@ -6542,6 +6787,7 @@ declare function getSettings(): {
     truncateTagPaths: boolean;
     tagFolderColorMode: TagFolderColorMode;
     tagFolderColor: RGB;
+    tagColor: RGB;
     tagSortMode: TagSortMode;
     tagGap: number;
     animateTagReorder: boolean;
@@ -6608,6 +6854,10 @@ export type MapListApi = typeof mapList;
 export type ReviewApi = typeof review;
 /** The raw command layer under the app-level API; any of them can change in a release. @unstable */
 export type CommandsApi = typeof commands;
+export type PaletteApi = typeof palette;
+export type GradientsApi = typeof gradients;
+export type GradientLibApi = typeof gradientLib;
+export type ExprApi = typeof expr;
 export type TauriApi = typeof tauri;
 export type RegistryApi = typeof registry;
 export type ScopeApi = typeof scope;
@@ -6636,7 +6886,7 @@ export type TestApi = typeof testSurface;
 export type TypesApi = typeof types;
 export type UtilApi = typeof util;
 export type HostApi = typeof host;
-export interface MMA extends StoreApi, SavedSelectionsApi, SettingsApi, ImportStagingApi, CommitDiffApi, SelectorPickApi, MapListApi, ReviewApi, CommandsApi, TauriApi, RegistryApi, ScopeApi, ExternalsApi, SidecarApi, UiApi, FieldDefsApi, FieldDefRegistryApi, ProceduresApi, SeenApi, PanoSingletonApi, EnrichApi, PinPanoApi, ValidateApi, QueryApi, MapStateApi, SceneStoreApi, ColorApi, ToastApi, UseJobApi, TestApi, TypesApi, UtilApi, LegacyApi, HostApi {
+export interface MMA extends StoreApi, SavedSelectionsApi, SettingsApi, ImportStagingApi, CommitDiffApi, SelectorPickApi, MapListApi, ReviewApi, CommandsApi, PaletteApi, GradientsApi, GradientLibApi, ExprApi, TauriApi, RegistryApi, ScopeApi, ExternalsApi, SidecarApi, UiApi, FieldDefsApi, FieldDefRegistryApi, ProceduresApi, SeenApi, PanoSingletonApi, EnrichApi, PinPanoApi, ValidateApi, QueryApi, MapStateApi, SceneStoreApi, ColorApi, ToastApi, UseJobApi, TestApi, TypesApi, UtilApi, LegacyApi, HostApi {
 }
 
 declare global {
@@ -6647,4 +6897,4 @@ declare global {
 }
 
 export { BUILTIN_FIELDS, DEFAULT_DUPLICATE_SCORE, KNOWN_FIELDS, MMA as MMAApi, PROJECTIONS, PanoType, commands$1 as commands, events };
-export type { AltBasemapSettings, AltBasemapSlot, AltProviderSettings, AltProviderSettings_Deserialize, BaiduTraverseChunk, BaiduTraverseRequest, BatchMode, CameraType, CellRemoval, Columns, CommitDelta, CommitDiff, CommitInfo, ComparisonType, Conflict, ConflictKind, CopyToMapResult, CountBy, DataLocation, DatePart, DbStats, DbTableInfo, EditorImportPreview, EditorImportResult, ExportOpts, ExportProgress, ExportShape, ExprError, ExternalMutation, ExtraFieldDef, ExtraFieldType, FieldCount, FieldOp, FieldOpResult, FilterOp, FirstSyncMode, GeoResult, GgUser, GoogleBatchLink, GoogleBatchPano, GoogleBatchTime, HoneycombRun, ImportPreviewEntry, ImportProgress, ImportedMapInfo, KeySpec, LearnableMetaClue, Location, LocationPatch, LocationPatch_Deserialize, MapData, MapData_Deserialize, MapExtra, MapKeyAction, MapKeyBinding, MapMeta, MapMetaPatch, MapMetaPatch_Deserialize, MapMeta_Deserialize, MapSettings, MapSettings_Deserialize, MergeWinner, MmRemoteMap, MmUser, MutationResult, NormalizedSyncLocation, NumericBinning, ParsedLocation, PartitionBucket, PendingCounts, PluginManifest, PluginManifest_Deserialize, PluginSidecar, PluginSidecar_Deserialize, PolygonGeometry, PresenceActivity, ProcedureActivity, ProcedureProgress, ProcedureResult, ProviderActivity, ProviderDecl, ProvidersSettings, ProvidersSettings_Deserialize, PullCreate, PullUpdate, QueryActivity, RateCost, RateSpec, RemoteMappingRow, RenderDelta, RenderEntry, RenderPatchEntry, RenderRequest, ResolutionSide, ResultEntry, RetrySpec, ReviewCreate, ReviewSession, ReviewUpdate, Rows, SaveResult, SavedSelection, SavedSelectionInfo, ScoreBounds, SeenEntry, SeenFilter, SeenMapInfo, SeenWriteEntry, SelPaint, Selection, SelectionInput, SelectionSync, Selector, SideCounts, SidecarDone, SidecarLine, SidecarLog, SidecarProgress, Sink, SpacedPickResult, StoreStatus, StoreWarning, SummaryResult, SyncLogEntry, SyncLogResult, SyncPatch, SyncReconcileResult, SyncTrigger, Tag, TagPatch, Update, UpdateAvailable, UpdateProgress, ValiCountryStatus, ValiLocation, ValiLocation_Deserialize, ValiProgress, VirtualTag };
+export type { AltBasemapSettings, AltBasemapSlot, AltProviderSettings, AltProviderSettings_Deserialize, BaiduTraverseChunk, BaiduTraverseRequest, BatchMode, CameraType, CellRemoval, Columns, CommitDelta, CommitDiff, CommitInfo, ComparisonType, Conflict, ConflictKind, CopyToMapResult, CountBy, DataLocation, DatePart, DbStats, DbTableInfo, DuplicateRank, EditorImportPreview, EditorImportResult, ExportOpts, ExportProgress, ExportShape, ExprError, ExternalMutation, ExtraFieldDef, ExtraFieldType, FieldCount, FieldOp, FieldOpResult, FilterOp, FirstSyncMode, GeoResult, GgUser, GoogleBatchLink, GoogleBatchPano, GoogleBatchTime, HoneycombRun, ImportPreviewEntry, ImportProgress, ImportedMapInfo, KeySpec, LearnableMetaClue, Location, LocationPatch, LocationPatch_Deserialize, MapData, MapData_Deserialize, MapExtra, MapKeyAction, MapKeyBinding, MapMeta, MapMetaPatch, MapMetaPatch_Deserialize, MapMeta_Deserialize, MapSettings, MapSettings_Deserialize, MergeWinner, MmRemoteMap, MmUser, MutationResult, NormalizedSyncLocation, NumericBinning, ParsedLocation, PartitionBucket, PendingCounts, PluginManifest, PluginManifest_Deserialize, PluginSidecar, PluginSidecar_Deserialize, PolygonGeometry, PresenceActivity, ProcedureActivity, ProcedureProgress, ProcedureResult, ProviderActivity, ProviderDecl, ProvidersSettings, ProvidersSettings_Deserialize, PullCreate, PullUpdate, QueryActivity, RateCost, RateSpec, RemoteMappingRow, RenderDelta, RenderEntry, RenderPatchEntry, RenderRequest, ResolutionSide, ResultEntry, RetrySpec, ReviewCreate, ReviewSession, ReviewUpdate, Rows, SaveResult, SavedSelection, SavedSelectionInfo, ScoreBounds, SeenEntry, SeenFilter, SeenMapInfo, SeenWriteEntry, SelPaint, Selection, SelectionInput, SelectionSync, Selector, SideCounts, SidecarDone, SidecarLine, SidecarLog, SidecarProgress, Sink, SpacedPickResult, StoreStatus, StoreWarning, SummaryResult, SyncLogEntry, SyncLogResult, SyncPatch, SyncReconcileResult, SyncTrigger, Tag, TagPatch, Update, UpdateAvailable, UpdateProgress, ValiCountryStatus, ValiLocation, ValiLocation_Deserialize, ValiProgress, VirtualTag };

@@ -1,5 +1,6 @@
 import type { ExtraFieldDef, PartitionBucket, Selector } from "@/bindings.gen";
 import { ymOrdinal } from "@/lib/util/date";
+import { colorAt, type GradientStop } from "@/lib/util/gradient";
 
 export function lerp(
 	a: [number, number, number],
@@ -61,7 +62,7 @@ export function colorPartition(
 	opts: {
 		fieldKey: string;
 		fieldType: string | undefined;
-		stops: [number, number, number][];
+		stops: GradientStop[] | [number, number, number][];
 		narrowed: boolean;
 		ordinal: boolean;
 		eqFilter: boolean;
@@ -90,7 +91,10 @@ export function colorPartition(
 	}
 
 	return groups.map((g, i) => {
-		const color = gradientColor(stops, ts[i]);
+		const color =
+			stops.length > 0 && Array.isArray(stops[0])
+				? gradientColor(stops as [number, number, number][], ts[i])
+				: colorAt(stops as GradientStop[], ts[i]);
 		if (!narrowed && g.bin) {
 			const [lo, hi] = g.bin;
 			return {

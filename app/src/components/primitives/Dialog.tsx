@@ -3,6 +3,7 @@ import {
 	createContext,
 	useContext,
 	useRef,
+	useState,
 	type ComponentProps,
 	type ComponentPropsWithRef,
 	type ReactNode,
@@ -191,20 +192,31 @@ export function DialogActions({
 	);
 }
 
-/** A dialog body laid out as a column that runs `onSubmit` when submitted, Enter included. */
+/** A dialog body laid out as a column that runs `onSubmit` when submitted, Enter included.
+ *  While an async `onSubmit` runs, the form cannot be submitted again. */
 export function DialogForm({
 	onSubmit,
 	className,
+	children,
 	...props
-}: Omit<ComponentPropsWithRef<"form">, "onSubmit"> & { onSubmit: () => void }) {
+}: Omit<ComponentPropsWithRef<"form">, "onSubmit"> & { onSubmit: () => unknown }) {
+	const [submitting, setSubmitting] = useState(false);
 	return (
 		<form
 			{...props}
 			className={clsx("modal__stack", className)}
 			onSubmit={(e) => {
 				e.preventDefault();
-				onSubmit();
+				if (submitting) return;
+				const done = onSubmit();
+				if (!(done instanceof Promise)) return;
+				setSubmitting(true);
+				void done.finally(() => setSubmitting(false));
 			}}
-		/>
+		>
+			<fieldset disabled={submitting} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+				{children}
+			</fieldset>
+		</form>
 	);
 }

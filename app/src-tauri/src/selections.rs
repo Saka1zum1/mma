@@ -99,6 +99,10 @@ pub enum Selector {
         k: Option<u32>,
         ascending: bool,
     },
+    /// Locations for which `expr` evaluates to a non-zero value.
+    Where {
+        expr: String,
+    },
 }
 
 /// Filter comparison operator. Single source of truth: specta renders the literal
@@ -189,6 +193,8 @@ pub struct LocView<'a> {
     /// Optional `tag_id -> member location ids` index. When present, a `Tag` leaf
     /// resolves by cloning the set instead of scanning every row's tag list.
     tag_sets: Option<&'a HashMap<u32, RoaringBitmap>>,
+    /// Tag records, so an expression can name a tag.
+    tag_records: Option<&'a HashMap<u32, crate::types::Tag>>,
 }
 
 /// One alive location yielded by [`LocView::for_each`]. Provides uniform field
@@ -306,6 +312,25 @@ impl<'a, 'v> RowRef<'a, 'v> {
             RowInner::Loc(l) => resolve_field_loc(l, field),
         }
     }
+
+    /// Field value, or 1/0 when `field` names a tag on this map.
+    pub fn resolve_expr_value(&self, field: &str) -> Option<serde_json::Value> {
+        if let Some(v) = self.resolve_field(field) {
+            return Some(v);
+        }
+        let records = match &self.inner {
+            RowInner::Base(v, _) => v.tag_records,
+            RowInner::Loc(_) => None,
+        }?;
+        let tag = records.values().find(|t| t.name == field)?;
+        let mut held = false;
+        self.for_each_tag(|id| {
+            if id == tag.id {
+                held = true;
+            }
+        });
+        Some(serde_json::Value::from(held))
+    }
     /// Visit each top-level `extra` key. Byte-scan only: no value parsing, no map alloc.
     pub fn for_each_extra_key(&self, mut f: impl FnMut(&str)) {
         match &self.inner {
@@ -393,6 +418,17 @@ impl<'a> LocView<'a> {
         adds: &'a [Location],
         tag_sets: Option<&'a HashMap<u32, RoaringBitmap>>,
     ) -> Self {
+        Self::with_tags(batch, dead, patches, adds, tag_sets, None)
+    }
+
+    pub fn with_tags(
+        batch: Option<&'a RecordBatch>,
+        dead: &'a HashSet<u32>,
+        patches: &'a HashMap<u32, Location>,
+        adds: &'a [Location],
+        tag_sets: Option<&'a HashMap<u32, RoaringBitmap>>,
+        tag_records: Option<&'a HashMap<u32, crate::types::Tag>>,
+    ) -> Self {
         use crate::arrow_bridge::{
             col_created_at, col_extra, col_flags, col_heading, col_id, col_lat, col_lng,
             col_modified_at, col_pano_id, col_pitch, col_provider, col_tags, col_zoom,
@@ -435,6 +471,7 @@ impl<'a> LocView<'a> {
             has_dead,
             has_patches,
             tag_sets,
+            tag_records,
         }
     }
 
@@ -646,10 +683,14 @@ fn test_row(r: &RowRef, selector: &Selector) -> bool {
                 return compare_filter_local_tz(r, field, *op, value, value2.as_ref());
             }
             match r.resolve_field(field) {
-                Some(ref v) => compare_filter(v, *op, value, value2.as_ref()),
+                Some(ref v) => compare_filter_for_field(field, v, *op, value, value2.as_ref()),
                 None => matches!(op, FilterOp::Nothas),
             }
         }
+        Selector::Where { expr } => match field_expr::parse(expr) {
+            Ok(parsed) => field_expr::holds(&parsed, &|name| r.resolve_expr_value(name)),
+            Err(_) => false,
+        },
         _ => false,
     }
 }
@@ -1613,6 +1654,44 @@ pub fn flag_field(field: &str) -> Option<LocationFlags> {
     (field == "loadAsPanoId").then_some(LocationFlags::LOAD_AS_PANO_ID)
 }
 
+fn circular_period(field: &str) -> Option<f64> {
+    match field {
+        "heading" => Some(360.0),
+        _ => None,
+    }
+}
+
+fn in_range(value: f64, lo: f64, hi: f64, period: Option<f64>) -> bool {
+    if let Some(period) = period {
+        if period > 0.0 && lo > hi {
+            let wrap = |n: f64| ((n % period) + period) % period;
+            let (v, a, b) = (wrap(value), wrap(lo), wrap(hi));
+            return v >= a || v <= b;
+        }
+    }
+    value >= lo && value <= hi
+}
+
+/// Like [`compare_filter`], but heading (and other circular fields) wrap when the
+/// range's low bound is greater than its high bound.
+pub(crate) fn compare_filter_for_field(
+    field: &str,
+    field_val: &serde_json::Value,
+    op: FilterOp,
+    value: &serde_json::Value,
+    value2: Option<&serde_json::Value>,
+) -> bool {
+    if op == FilterOp::Between {
+        if let (Some(a), Some(b), Some(period)) =
+            (as_f64(field_val), as_f64(value), circular_period(field))
+        {
+            let upper = value2.and_then(as_f64).unwrap_or(f64::MAX);
+            return in_range(a, b, upper, Some(period));
+        }
+    }
+    compare_filter(field_val, op, value, value2)
+}
+
 /// Core comparison dispatch. Supports eq, neq, has, nothas, gt, lt, gte, lte, between,
 /// between_anyyear (month-day range ignoring year), and between_anytime (time-of-day range).
 /// Numeric comparison is attempted first; falls back to lexicographic string comparison.
@@ -1651,7 +1730,7 @@ pub(crate) fn compare_filter(
                     FilterOp::Lte => a <= b,
                     FilterOp::Between => {
                         let upper = value2.and_then(as_f64).unwrap_or(f64::MAX);
-                        a >= b && a <= upper
+                        in_range(a, b, upper, None)
                     }
                     _ => false,
                 },
@@ -2177,7 +2256,7 @@ pub fn ranked_within(
     view.for_each_within(set, |row| {
         let score = expr
             .as_ref()
-            .and_then(|e| field_expr::eval(e, &|name| row.resolve_field(name)));
+            .and_then(|e| field_expr::eval(e, &|name| row.resolve_expr_value(name)));
         scored.push((row.id(), score));
     });
     // eval never yields NaN, so partial_cmp is total.

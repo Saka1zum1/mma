@@ -176,6 +176,7 @@ export function blueLineSource(
 	polygon: PolygonGeometry,
 	evenness = 0,
 	maxTilesPerAxis = MAX_TILES_PER_AXIS,
+	probeDensity = 1,
 ): PointSource {
 	return streamedPoints(async (emit, retire) => {
 		const box = await cmd.polygonBounds(polygon);
@@ -183,7 +184,8 @@ export function blueLineSource(
 		const bounds: Bounds = { west: box[0], south: box[1], east: box[2], north: box[3] };
 		const fine = calculateZoom(bounds, maxTilesPerAxis);
 		const coarse = calculateZoom(bounds, BASE_TILES_PER_AXIS);
-		const keep = keepRate(fine.zoom, coarse.zoom);
+		const density = Number.isFinite(probeDensity) ? Math.min(8, Math.max(0.25, probeDensity)) : 1;
+		const keep = Math.min(1, keepRate(fine.zoom, coarse.zoom) * density);
 		const finePerAxis = 2 ** fine.zoom;
 		const fineKey = (p: LatLng) => {
 			const w = latLngToWorld(p);
@@ -245,7 +247,7 @@ export function blueLineSource(
 		};
 
 		if (fine.zoom > coarse.zoom) {
-			await pass(coarse, keepRate(coarse.zoom, coarse.zoom), (points) => {
+			await pass(coarse, Math.min(1, keepRate(coarse.zoom, coarse.zoom) * density), (points) => {
 				const byKey = new Map<number, LatLng[]>();
 				for (const p of points) {
 					const k = fineKey(p);

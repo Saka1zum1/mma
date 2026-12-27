@@ -1,3 +1,6 @@
+import { emit as emitEvent } from "@/lib/events";
+import { trackDisposable } from "@/plugins/scope";
+
 export type CommandGroup = "Map" | "Selections" | "Bulk Operations" | "Tags";
 
 export interface CommandDef {
@@ -14,10 +17,18 @@ export interface Command extends CommandDef {
 	id: string;
 }
 
-const commands: Command[] = [];
+let commands: Command[] = [];
 
-export function registerCommand(cmd: Command): void {
-	commands.push(cmd);
+export function registerCommand(cmd: Command): () => void {
+	commands = commands.filter((c) => c.id !== cmd.id);
+	commands = [...commands, cmd];
+	emitEvent("commands:changed");
+	const remove = () => {
+		commands = commands.filter((c) => c !== cmd);
+		emitEvent("commands:changed");
+	};
+	trackDisposable(remove);
+	return remove;
 }
 
 export function getCommands(): readonly Command[] {

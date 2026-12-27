@@ -39,8 +39,12 @@ import {
 	mdiPencilOutline,
 	mdiPuzzleOutline,
 	mdiRefresh,
+	mdiRestore,
 	mdiWrenchOutline,
+	mdiFolderOpenOutline,
+	mdiFolderSwapOutline,
 } from "@mdi/js";
+import { IconButton } from "@/components/primitives/IconButton";
 import {
 	useSettings,
 	useSetting,
@@ -908,6 +912,16 @@ function EditingBody() {
 					keywords={optionLabels(TAG_VIEW_MODES)}
 					control={<SettingSelect setting="tagViewMode" options={TAG_VIEW_MODES} />}
 				/>
+				<SettingRow
+					label={t("Default tag color")}
+					control={
+						<ColorPicker
+							color={s.tagColor}
+							onChange={(color) => setSetting("tagColor", color)}
+							ariaLabel={t("Default tag color")}
+						/>
+					}
+				/>
 				{s.tagViewMode === "tree" && (
 					<>
 						<SettingRow
@@ -1321,14 +1335,30 @@ function DataBody() {
 
 	return (
 		<Aux match="data location folder storage">
-			<code style={{ display: "block", wordBreak: "break-all", marginBottom: 8 }}>
-				{loc?.path ?? "..."}
-			</code>
-			<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-				<Button onClick={pick}>{t("Change folder...")}</Button>
-				<Button onClick={() => cmd.openDataFolder()}>{t("Open data folder")}</Button>
+			<div className="settings-data-folder">
+				<code className="settings-data-folder__path">{loc?.path ?? "..."}</code>
+				<IconButton
+					className="settings-data-folder__action"
+					icon={mdiFolderSwapOutline}
+					size={18}
+					label={t("Change folder...")}
+					onClick={() => void pick()}
+				/>
+				<IconButton
+					className="settings-data-folder__action"
+					icon={mdiFolderOpenOutline}
+					size={18}
+					label={t("Open data folder")}
+					onClick={() => void cmd.openDataFolder()}
+				/>
 				{loc?.is_custom && (
-					<Button onClick={() => setPending(null)}>{t("Reset to default")}</Button>
+					<IconButton
+						className="settings-data-folder__action"
+						icon={mdiRestore}
+						size={18}
+						label={t("Reset to default")}
+						onClick={() => setPending(null)}
+					/>
 				)}
 			</div>
 

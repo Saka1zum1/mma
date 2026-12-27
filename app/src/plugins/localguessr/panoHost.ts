@@ -16,7 +16,7 @@ import {
 import { getLocationProvider } from "@/lib/sv/providers/types";
 import { ensureProviderEnabled } from "@/lib/sv/providers/settings";
 import { installGoogleInjectBridge } from "@/lib/sv/providers/googleInject";
-import { PANO_ZOOM } from "@/lib/sv/constants";
+import { viewportZoomMin } from "@/lib/sv/constants";
 import { pointNorthFrame, tweenPov } from "@/lib/sv/tweenPov";
 import type { MovementMode, RoundLocation } from "./game";
 
@@ -81,7 +81,10 @@ const pano = {
 		cancelPointNorth?.();
 		const live = view.getPov();
 		const next = pointNorthFrame(live.heading, live.pitch);
-		if (next.lookDown) view.setZoom(PANO_ZOOM.min);
+		if (next.lookDown) {
+			const div = hostEl ?? undefined;
+			view.setZoom(viewportZoomMin(div?.clientWidth ?? 0, div?.clientHeight ?? 0));
+		}
 		cancelPointNorth = tweenPov(view, next, () => {
 			cancelPointNorth = null;
 		});

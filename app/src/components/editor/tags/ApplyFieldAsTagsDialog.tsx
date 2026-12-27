@@ -15,6 +15,7 @@ import {
 	fetchLocations,
 	createTags,
 	partition,
+	partitionExpr,
 	updateLocations,
 	resolveIds,
 	countBy,
@@ -28,6 +29,7 @@ import { Dialog, DialogContent, type DialogProps } from "@/components/primitives
 import { Button } from "@/components/primitives/Button";
 import { TextInput } from "@/components/primitives/TextInput";
 import { Checkbox } from "@/components/primitives/Checkbox";
+import { ExprInput, exprReady, useExprProblem } from "@/components/primitives/ExprInput";
 import { t } from "@/lib/i18n";
 import { fillTemplate } from "@/lib/util/format";
 import { countMissingTimezone, missingTimezoneMessage } from "@/lib/util/timezone";
@@ -49,6 +51,9 @@ function andHas(selector: Selector, field: string): Selector {
 
 export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 	const tzDefault = useSetting("dateTimezone") === "location";
+	const [exprMode, setExprMode] = useState(false);
+	const [expr, setExpr] = useState("");
+	const exprProblem = useExprProblem(expr);
 	const [field, setField] = useState("");
 	const [projectionId, setProjectionId] = useState("");
 	const [width, setWidth] = useState("");
@@ -62,9 +67,8 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 	const projOptions = partitionKeyOptions(fieldType, false);
 	const isRange = projectionId === RANGE_ID;
 	const selectedProj = projectionsForType(fieldType).find((p) => p.id === projectionId);
-	const hasTzData = fields.some((f) => f.key === "timezone");
 	const showTz = !isRange && selectedProj?.needsTz === true && fieldType === "date";
-	const useRowTz = showTz && tzLocal && hasTzData;
+	const useRowTz = showTz && tzLocal;
 	const [tzGap, setTzGap] = useState(0);
 
 	useEffect(() => {
@@ -83,8 +87,8 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 		if (!field || !widthValid) return null;
 		if (isRange) return { kind: "numericBin", binning: { by: "width", w: Number(width) } };
 		if (projectionId === "value") return { kind: "value" };
-		return { kind: "datePart", part: projectionId as DatePart, tzLocal: tzLocal && hasTzData };
-	}, [field, widthValid, isRange, width, projectionId, tzLocal, hasTzData]);
+		return { kind: "datePart", part: projectionId as DatePart, tzLocal: useRowTz };
+	}, [field, widthValid, isRange, width, projectionId, useRowTz]);
 
 	const [loaded, setLoaded] = useState<{
 		field: string;
@@ -134,6 +138,34 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 	const tagName = (value: string) => fillTemplate(template, { value, field: t(fieldLabel) });
 
 	const handleApply = async () => {
+		if (exprMode) {
+			if (!exprReady(exprProblem)) return;
+			const groups = await partitionExpr(expr.trim(), scopeCtl.selector);
+			if (groups.length === 0) return;
+			const tagNames = groups.map((g) => fillTemplate(template, { value: g.key, field: expr }));
+			const created = await createTags(tagNames);
+			const tagIdByName = new Map(created.map((tg) => [tg.name.toLowerCase(), tg.id]));
+			const locs = await fetchLocations({
+				type: "Locations",
+				locations: groups.flatMap((g) => g.ids),
+				name: null,
+			});
+			const locById = new Map(locs.map((l) => [l.id, l]));
+			const updates: Update<LocationPatch>[] = [];
+			for (const g of groups) {
+				const name = fillTemplate(template, { value: g.key, field: expr });
+				const tagId = tagIdByName.get(name.toLowerCase());
+				if (tagId == null) continue;
+				for (const id of g.ids) {
+					const l = locById.get(id);
+					if (l && !l.tags.includes(tagId))
+						updates.push({ id, patch: { tags: [...l.tags, tagId] } });
+				}
+			}
+			if (updates.length > 0) await updateLocations(updates);
+			onOpenChange(false);
+			return;
+		}
 		if (!field || !key) return;
 
 		const groups = await partition(field, key, scopeCtl.selector);
@@ -223,6 +255,12 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 					style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: 4 }}
 				>
 					<SelectorPicker ctl={scopeCtl} />
+					<label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+						<Checkbox checked={exprMode} onChange={(e) => setExprMode(e.target.checked)} />
+						{t("Expression")}
+					</label>
+					{exprMode && <ExprInput value={expr} onChange={setExpr} problem={exprProblem} />}
+					{!exprMode && (
 					<div style={{ display: "flex", gap: "0.5rem" }}>
 						<NSelect
 							className="nselect--compact"
@@ -252,6 +290,7 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 							</NSelect>
 						)}
 					</div>
+					)}
 					{showWidth && (
 						<TextInput
 							type="number"
@@ -262,20 +301,8 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 						/>
 					)}
 					{showTz && (
-						<label
-							style={{
-								display: "flex",
-								alignItems: "center",
-								gap: "0.5rem",
-								opacity: hasTzData ? 1 : 0.5,
-							}}
-							title={hasTzData ? undefined : t("No locations have timezone data")}
-						>
-							<Checkbox
-								checked={tzLocal && hasTzData}
-								disabled={!hasTzData}
-								onChange={(e) => setTzLocal(e.target.checked)}
-							/>
+						<label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+							<Checkbox checked={tzLocal} onChange={(e) => setTzLocal(e.target.checked)} />
 							{t("Location timezone")}
 						</label>
 					)}
@@ -321,7 +348,11 @@ export function ApplyFieldAsTagsDialog({ open, onOpenChange }: DialogProps) {
 						/>
 						<div className="apply-tags__actions">
 							<Button onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
-							<Button variant="primary" type="submit" disabled={!key || !counts?.tags}>
+							<Button
+								variant="primary"
+								type="submit"
+								disabled={exprMode ? !exprReady(exprProblem) : !key || !counts?.tags}
+							>
 								{t("Apply")}
 							</Button>
 						</div>

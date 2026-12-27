@@ -757,6 +757,7 @@ const TagTreeNodeRow = memo(function TagTreeNodeRow({
 									: undefined
 							}
 							onNewSubfolder={onNewFolder ? () => onNewFolder(node.fullPath) : undefined}
+							selectedTagIds={selectedTagIds}
 						/>
 					</ContextMenu.Portal>
 				) : (

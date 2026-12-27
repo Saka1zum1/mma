@@ -719,6 +719,26 @@ pub(crate) fn write_arrow_ipc(
     })
 }
 
+/// Write a RecordBatch compressed with ZSTD once it is large enough to pay for the encoder.
+/// Used for commit files, which are read whole rather than memory-mapped.
+pub(crate) fn write_arrow_ipc_compressed(
+    path: &std::path::Path,
+    batch: &arrow_array::RecordBatch,
+) -> AppResult<()> {
+    const COMPRESSED_FROM: usize = 64 * 1024;
+    atomic_write(path, |file| {
+        let buf = std::io::BufWriter::with_capacity(1 << 20, file);
+        let compression = (batch.get_array_memory_size() >= COMPRESSED_FROM)
+            .then_some(arrow_ipc::CompressionType::ZSTD);
+        let options = arrow_ipc::writer::IpcWriteOptions::default().try_with_compression(compression)?;
+        let mut writer =
+            arrow_ipc::writer::FileWriter::try_new_with_options(buf, &batch.schema(), options)?;
+        writer.write(batch)?;
+        writer.finish()?;
+        Ok(())
+    })
+}
+
 /// Write to `path` via a temporary `.tmp` sibling, then atomically rename.
 /// Guarantees readers never observe a partially-written file.
 pub(crate) fn atomic_write(

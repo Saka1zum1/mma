@@ -26,6 +26,7 @@ import {
 import { cmd } from "@/lib/commands";
 import { checkForUpdate } from "@/lib/util/updateCheck";
 import { blockBrowserAccelerators } from "@/lib/hooks/useHotkey";
+import { isWeb } from "@/lib/util/util";
 import "@/api";
 import { markReady } from "@/plugins/host";
 import "@/store/commandDefs";
@@ -85,23 +86,25 @@ async function boot() {
 	});
 
 	const win = getCurrentWindow();
-	document.addEventListener("contextmenu", (e) => e.preventDefault());
-	document.addEventListener("mouseup", (e) => {
-		if (e.button !== 3 && e.button !== 4) return;
-		e.preventDefault();
-		if (e.button === 3) history.back();
-		else history.forward();
-	});
-	document.addEventListener("auxclick", (e) => {
-		if (e.button === 3 || e.button === 4) e.preventDefault();
-	});
+	if (!isWeb()) {
+		document.addEventListener("contextmenu", (e) => e.preventDefault());
+		document.addEventListener("mouseup", (e) => {
+			if (e.button !== 3 && e.button !== 4) return;
+			e.preventDefault();
+			if (e.button === 3) history.back();
+			else history.forward();
+		});
+		document.addEventListener("auxclick", (e) => {
+			if (e.button === 3 || e.button === 4) e.preventDefault();
+		});
 
-	document.addEventListener("keydown", (e) => {
-		if (e.key === "F11") {
-			win.isFullscreen().then((fs) => win.setFullscreen(!fs));
-		}
-	});
-	blockBrowserAccelerators();
+		document.addEventListener("keydown", (e) => {
+			if (e.key === "F11") {
+				win.isFullscreen().then((fs) => win.setFullscreen(!fs));
+			}
+		});
+		blockBrowserAccelerators();
+	}
 
 	createRoot(document.getElementById("root")!).render(<App />);
 	mark("render");

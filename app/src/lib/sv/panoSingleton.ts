@@ -7,7 +7,7 @@ import { patchOpenSV, setPanoHovered } from "@/lib/sv/opensvPatch";
 import { seenSkipNext } from "@/lib/seen/seen";
 import type { ResolvedPano } from "@/lib/sv/lookup";
 import type { LocationPOV, PanoCapture } from "@/types";
-import { displayZoom, storedZoom, PANO_ZOOM, PANO_PITCH } from "@/lib/sv/constants";
+import { displayZoom, storedZoom, PANO_PITCH, viewportZoomMin } from "@/lib/sv/constants";
 import { clamp } from "@/types/util";
 
 export let singletonPano: google.maps.StreetViewPanorama | null = null;
@@ -46,6 +46,15 @@ export const singletonDiv = (() => {
 	);
 	return el;
 })();
+
+/** Widest zoom this viewer can show, from its current panel size. */
+export function panoZoomMin(
+	pano: google.maps.StreetViewPanorama | null = singletonPano,
+): number {
+	const div =
+		(pano as unknown as { getDiv?: () => HTMLElement } | null)?.getDiv?.() ?? singletonDiv;
+	return viewportZoomMin(div.clientWidth, div.clientHeight);
+}
 
 /** The viewer snapshots its container once per trigger, so a mid-layout read needs the next frame too. */
 export function retriggerPanoResize(pano: google.maps.StreetViewPanorama | null | undefined): void {
@@ -88,7 +97,7 @@ export function capturePov(
 	return {
 		heading: pov?.heading ?? 0,
 		pitch: pov?.pitch ?? 0,
-		zoom: storedZoom(pano?.getZoom() ?? PANO_ZOOM.min),
+		zoom: storedZoom(pano?.getZoom() ?? panoZoomMin(pano), panoZoomMin(pano)),
 	};
 }
 
@@ -124,7 +133,7 @@ export function applyResolved(
 	} else {
 		sv.setPosition({ lat: loc.lat, lng: loc.lng });
 	}
-	sv.setZoom(displayZoom(loc.zoom));
+	sv.setZoom(displayZoom(loc.zoom, panoZoomMin(sv)));
 	sv.setPov({ heading: loc.heading, pitch: loc.pitch });
 	sv.setVisible(true);
 	sv.focus();
@@ -164,5 +173,5 @@ export async function loadSeenPano(entry: SeenEntry) {
 	if (!singletonPano) return;
 	singletonPano.setPano(entry.panoId);
 	singletonPano.setPov({ heading: entry.heading, pitch: entry.pitch });
-	singletonPano.setZoom(entry.zoom);
+	singletonPano.setZoom(displayZoom(entry.zoom, panoZoomMin(singletonPano)));
 }

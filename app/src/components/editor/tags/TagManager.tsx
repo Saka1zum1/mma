@@ -7,7 +7,7 @@ import {
 	useOptimistic,
 	startTransition,
 } from "react";
-import { HslColorPicker } from "react-colorful";
+import { HexColorInput, HexColorPicker } from "react-colorful";
 import { ContextMenu } from "@base-ui-components/react/context-menu";
 import {
 	createTags,
@@ -15,10 +15,7 @@ import {
 	getMapState,
 	getSelectedTagIds,
 	getVisibleTags,
-	removeTagFromAllLocations,
-	removeTagFromLocations,
 	reorderTags,
-	resolveIds,
 	updateTags,
 	useMapState,
 } from "@/store/useMapStore";
@@ -31,7 +28,6 @@ import { Button } from "@/components/primitives/Button";
 import { TextInput } from "@/components/primitives/TextInput";
 import { Checkbox } from "@/components/primitives/Checkbox";
 import { fmt } from "@/lib/util/format";
-import { hexToHsl, hslToHex } from "@/lib/util/color";
 import { TagPill } from "@/components/primitives/TagPill";
 import { useSetting, setSetting } from "@/store/settings";
 import { displayTagName } from "@/store/selections";
@@ -54,6 +50,19 @@ import {
 } from "./tagTreeRange";
 import { useT } from "@/lib/i18n";
 import { matches } from "@/lib/search";
+import { openDialog, useDialog } from "@/store/dialogBus";
+import {
+	countTagsIn,
+	otherSelections,
+	removeTags,
+	renameTags,
+} from "@/store/tagOps";
+import { GradientPicker } from "@/components/primitives/GradientPicker";
+import { GRADIENTS, gradientSpread, reverseStops } from "@/lib/util/gradient";
+import { Gradients } from "@/store/gradients";
+import { rgbToHex } from "@/lib/util/color";
+import { SegmentedControl } from "@/components/primitives/Sidebar";
+import type { Selector } from "@/bindings.gen";
 
 /** `order` rides the optimistic overlay only; persisted order goes through `reorderTags`. */
 type OptimisticTagPatch = TagPatch & { order?: number };
@@ -88,7 +97,17 @@ export function TagManager() {
 	const [creatingTag, setCreatingTag] = useState(false);
 	const treeRef = useRef<TagTreeHandle>(null);
 	const [renamingTag, setRenamingTag] = useState<{ id: number; name: string } | null>(null);
+	const [recoloring, setRecoloring] = useState<{ tagIds: number[]; root: string | null } | null>(
+		null,
+	);
+	const [renamingScoped, setRenamingScoped] = useState<{
+		tagIds: number[];
+		name: string;
+		scope: Selector | null;
+	} | null>(null);
 	const [collapsed, setCollapsed] = useState(false);
+	useDialog("recolor-tags", setRecoloring);
+	useDialog("rename-tags", setRenamingScoped);
 
 	// memoOnRefs keys this on `state.tags`, so the array identity is stable across
 	// selection toggles (which never touch tags) and fresh on any tag mutation.
@@ -424,6 +443,25 @@ export function TagManager() {
 					onClose={() => setRenamingTag(null)}
 				/>
 			)}
+			{renamingScoped && (
+				<RenameTagsDialog
+					tagIds={renamingScoped.tagIds}
+					name={renamingScoped.name}
+					scope={renamingScoped.scope}
+					onClose={() => setRenamingScoped(null)}
+				/>
+			)}
+			{recoloring && (
+				<RecolorTagsDialog
+					tagIds={recoloring.tagIds}
+					color={tags.find((tag) => tag.id === recoloring.tagIds[0])?.color ?? "#888888"}
+					onClose={() => setRecoloring(null)}
+					onSave={(tagColors) => {
+						commitTags(tagColors.map(({ id, color }) => ({ id, patch: { color } })));
+						setRecoloring(null);
+					}}
+				/>
+			)}
 
 			{newFolderParent != null && (
 				<NewFolderDialog
@@ -466,6 +504,7 @@ export function TagContextMenuContent({
 	onAddAlias,
 	onRemoveAlias,
 	onNewSubfolder,
+	selectedTagIds,
 }: {
 	tagId: number;
 	totalCount: number;
@@ -476,44 +515,83 @@ export function TagContextMenuContent({
 	onRemoveAlias?: () => void;
 	/** Tree mode only: present on folder rows to create a declared subfolder. */
 	onNewSubfolder?: () => void;
+	selectedTagIds?: ReadonlySet<number>;
 }) {
 	const { t } = useT();
-	const [selCount, setSelCount] = useState<number | null>(null);
+	const selected = selectedTagIds ?? getSelectedTagIds();
+	const multi = selected.has(tagId) && selected.size > 1;
+	const targets = multi ? [...selected] : [tagId];
+	const others = otherSelections(targets);
+	const [inOthers, setInOthers] = useState(0);
 
 	useEffect(() => {
-		const selIds = getMapState().selectedLocationIds;
-		if (selIds.size === 0) {
-			setSelCount(0);
+		if (others.selections.length === 0) {
+			setInOthers(0);
 			return;
 		}
-		void resolveIds({ type: "Tag", tagId }).then((tagLocIds) => {
-			let count = 0;
-			for (const id of tagLocIds) if (selIds.has(id)) count++;
-			setSelCount(count);
-		});
-	}, [tagId]);
-
-	const inSel = selCount ?? 0;
+		void countTagsIn(targets, others).then(setInOthers);
+	}, [tagId, multi, selected.size]);
 
 	return (
 		<ContextMenu.Positioner>
 			<ContextMenu.Popup className="context-menu">
 				<ContextMenu.Item
 					className="context-menu__item"
-					onClick={() => removeTagFromAllLocations(tagId)}
+					onClick={() => void removeTags(targets)}
 				>
-					{t("Remove from all ({count} locations)", { count: fmt.format(totalCount) })}
+					{multi
+						? t("Remove {tags} tags from all", { tags: targets.length })
+						: t("Remove from all ({count} locations)", { count: fmt.format(totalCount) })}
 				</ContextMenu.Item>
+				{others.selections.length > 0 && (
+					<ContextMenu.Item
+						className="context-menu__item"
+						disabled={inOthers === 0}
+						onClick={() => void removeTags(targets, others)}
+					>
+						{multi
+							? t("Remove {tags} tags from other selections ({count} locations)", {
+									tags: targets.length,
+									count: fmt.format(inOthers),
+								})
+							: t("Remove from other selections ({count} locations)", {
+									count: fmt.format(inOthers),
+								})}
+					</ContextMenu.Item>
+				)}
+				{others.selections.length > 0 && (
+					<ContextMenu.Item
+						className="context-menu__item"
+						disabled={inOthers === 0}
+						onClick={() =>
+							openDialog("rename-tags", {
+								tagIds: targets,
+								name: getMapState().tags[tagId]?.name ?? "",
+								scope: others,
+							})
+						}
+					>
+						{multi
+							? t("Rename {tags} tags in other selections ({count} locations)", {
+									tags: targets.length,
+									count: fmt.format(inOthers),
+								})
+							: t("Rename in other selections ({count} locations)", {
+									count: fmt.format(inOthers),
+								})}
+					</ContextMenu.Item>
+				)}
 				<ContextMenu.Item
 					className="context-menu__item"
-					disabled={inSel === 0}
-					onClick={() => removeTagFromLocations(tagId, [...getMapState().selectedLocationIds])}
+					onClick={() => openDialog("recolor-tags", { tagIds: targets, root: null })}
 				>
-					{t("Remove from selection ({count} locations)", { count: fmt.format(inSel) })}
+					{t({ one: "Recolor {n} tag...", other: "Recolor {n} tags..." }, { n: targets.length })}
 				</ContextMenu.Item>
-				<ContextMenu.Item className="context-menu__item" disabled={inSel === 0} onClick={onRename}>
-					{t("Rename in selection ({count} locations)", { count: fmt.format(inSel) })}
-				</ContextMenu.Item>
+				{!multi && (
+					<ContextMenu.Item className="context-menu__item" onClick={onRename}>
+						{t("Rename tag...")}
+					</ContextMenu.Item>
+				)}
 				{onAddAlias && (
 					<ContextMenu.Item className="context-menu__item" onClick={onAddAlias}>
 						{t("Add alias...")}
@@ -531,6 +609,110 @@ export function TagContextMenuContent({
 				)}
 			</ContextMenu.Popup>
 		</ContextMenu.Positioner>
+	);
+}
+
+function RenameTagsDialog({
+	tagIds,
+	name,
+	scope,
+	onClose,
+}: {
+	tagIds: number[];
+	name: string;
+	scope: Selector | null;
+	onClose: () => void;
+}) {
+	const { t } = useT();
+	const [next, setNext] = useState(name);
+	return (
+		<Dialog open onOpenChange={(open) => !open && onClose()}>
+			<DialogContent title={scope ? t("Rename in other selections") : t("Rename tags")}>
+				<form
+					onSubmit={(e) => {
+						e.preventDefault();
+						void renameTags(tagIds, next, scope).then(onClose);
+					}}
+					style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
+				>
+					<TextInput type="text" value={next} onChange={(e) => setNext(e.target.value)} autoFocus />
+					<div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
+						<Button onClick={onClose}>{t("Cancel")}</Button>
+						<Button variant="primary" type="submit">
+							{t("Rename")}
+						</Button>
+					</div>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function RecolorTagsDialog({
+	tagIds,
+	color,
+	onClose,
+	onSave,
+}: {
+	tagIds: number[];
+	color: string;
+	onClose: () => void;
+	onSave: (tagColors: { id: number; color: string }[]) => void;
+}) {
+	const { t } = useT();
+	const tags = getVisibleTags();
+	const ordered = [...tagIds].sort((a, b) => {
+		const ta = tags.find((tag) => tag.id === a);
+		const tb = tags.find((tag) => tag.id === b);
+		return (ta?.order ?? 0) - (tb?.order ?? 0) || (ta?.name ?? "").localeCompare(tb?.name ?? "");
+	});
+	const [mode, setMode] = useState<"color" | "gradient">("color");
+	const [picked, setPicked] = useState(color);
+	const [gradient, setGradient] = useState("turbo");
+	const [reversed, setReversed] = useState(false);
+
+	const save = () => {
+		if (mode === "color") return onSave(ordered.map((id) => ({ id, color: picked })));
+		const { stops } = Gradients.find(gradient) ?? GRADIENTS[0];
+		const colors = gradientSpread(reversed ? reverseStops(stops) : stops, ordered.length);
+		onSave(ordered.map((id, i) => ({ id, color: rgbToHex(colors[i]) })));
+	};
+
+	return (
+		<Dialog open onOpenChange={(open) => !open && onClose()}>
+			<DialogContent
+				title={t({ one: "Recolor {n} tag", other: "Recolor {n} tags" }, { n: tagIds.length })}
+			>
+				<SegmentedControl
+					options={[
+						{ value: "color", label: t("Color") },
+						{ value: "gradient", label: t("Gradient") },
+					]}
+					value={mode}
+					onChange={setMode}
+				/>
+				{mode === "color" ? (
+					<div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
+						<HexColorInput color={picked} onChange={setPicked} prefixed />
+						<HexColorPicker color={picked} onChange={setPicked} />
+					</div>
+				) : (
+					<>
+						<GradientPicker value={gradient} onChange={setGradient} reversed={reversed} />
+						<label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+							<Checkbox checked={reversed} onChange={(e) => setReversed(e.target.checked)} />
+							{t("Reverse")}
+						</label>
+					</>
+				)}
+				<div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginTop: 8 }}>
+					<Button onClick={onClose}>{t("Cancel")}</Button>
+					<Button variant="primary" onClick={save}>
+						{t("Save")}
+					</Button>
+				</div>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
@@ -612,8 +794,8 @@ function EditTagDialog({
 	const { t } = useT();
 	const [name, setName] = useState(tag.name);
 	const [cascadeOn, setCascadeOn] = useState(false);
-	const [hsl, setHsl] = useState(() => hexToHsl(tag.color));
-	const hexValue = hslToHex(hsl.h, hsl.s, hsl.l);
+	const [color, setColor] = useState(tag.color);
+	const hexValue = color;
 	const [bindings, setBindings] = useMapSetting("keyBindings");
 	const [hotkey, setHotkey] = useState(() => getTagBindingKey(bindings ?? [], tag.id) ?? "");
 
@@ -702,22 +884,17 @@ function EditTagDialog({
 					</div>
 					<div className="edit-tag-modal__color">
 						<span>{t("Color:")}</span>
-						<input
+						<HexColorInput
 							className="text-input hex-color"
-							type="text"
-							value={hexValue}
-							onChange={(e) => {
-								const v = e.target.value;
-								if (/^#[0-9a-fA-F]{6}$/.test(v)) {
-									setHsl(hexToHsl(v));
-								}
-							}}
+							prefixed
+							color={color}
+							onChange={setColor}
 						/>
-						<HslColorPicker
+						<HexColorPicker
 							className="edit-tag-modal__color-picker"
 							style={{ width: "100%" }}
-							color={hsl}
-							onChange={setHsl}
+							color={color}
+							onChange={setColor}
 						/>
 						{cascade && cascade.descendantCount > 0 && (
 							<Button
@@ -792,8 +969,8 @@ function VirtualTagDialog({
 	onReset: () => void;
 }) {
 	const { t } = useT();
-	const [hsl, setHsl] = useState(() => hexToHsl(color ?? "#888888"));
-	const hexValue = hslToHex(hsl.h, hsl.s, hsl.l);
+	const [picked, setPicked] = useState(color ?? "#888888");
+	const hexValue = picked;
 	const segment = path.split("/").pop() || path;
 	const [name, setName] = useState(segment);
 
@@ -818,20 +995,17 @@ function VirtualTagDialog({
 					</div>
 					<div className="edit-tag-modal__color">
 						<span>{t("Color:")}</span>
-						<input
+						<HexColorInput
 							className="text-input hex-color"
-							type="text"
-							value={hexValue}
-							onChange={(e) => {
-								const v = e.target.value;
-								if (/^#[0-9a-fA-F]{6}$/.test(v)) setHsl(hexToHsl(v));
-							}}
+							prefixed
+							color={picked}
+							onChange={setPicked}
 						/>
-						<HslColorPicker
+						<HexColorPicker
 							className="edit-tag-modal__color-picker"
 							style={{ width: "100%" }}
-							color={hsl}
-							onChange={setHsl}
+							color={picked}
+							onChange={setPicked}
 						/>
 						{descendantCount > 0 && (
 							<Button

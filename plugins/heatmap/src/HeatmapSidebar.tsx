@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   getLayers,
   getCustomGradients,
@@ -6,28 +6,9 @@ import {
   addLayer,
   removeLayer,
   resetLayers,
-  addCustomGradient,
-  updateCustomGradient,
-  removeCustomGradient,
   setOnSettingsChange,
   type HeatmapLayerSettings,
 } from "./heatmap";
-import {
-  BUILTIN_GRADIENTS,
-  MIN_STOPS,
-  addStopAt,
-  gradientCss,
-  hexToRgb,
-  isBuiltinGradient,
-  moveStop,
-  removeStop,
-  resolveGradient,
-  reverseStops,
-  rgbToHex,
-  setStopColor,
-  type GradientStop,
-  type HeatmapGradient,
-} from "./gradients";
 import type { SelectorPick } from "mma-plugin-types";
 
 const CSS = `
@@ -280,208 +261,14 @@ function LayerControls({
 			<Slider label={MMA.t("Threshold")} value={l.threshold} min={0} max={1} step={0.01}
 				onChange={(v) => set({ threshold: v })} />
 
-      <GradientPicker
-        layerId={l.id}
-        gradientId={l.gradientId}
-        onSelect={(id) => set({ gradientId: id })}
-      />
+			<p className="heatmap-sidebar__section-title" style={{ marginTop: 8 }}>{MMA.t("Gradient")}</p>
+			<MMA.ui.GradientPicker
+				value={l.gradientId}
+				onChange={(gradientId) => set({ gradientId })}
+				extra={getCustomGradients()}
+			/>
     </div>
   );
-}
-
-function GradientPicker({
-  layerId,
-  gradientId,
-  onSelect,
-}: {
-  layerId: string;
-  gradientId: string;
-  onSelect: (id: string) => void;
-}) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const customs = getCustomGradients();
-  const current = resolveGradient(gradientId, customs);
-  const editing = customs.find((g) => g.id === editingId) ?? null;
-
-	return (
-		<>
-			<p className="heatmap-sidebar__section-title" style={{ marginTop: 8 }}>{MMA.t("Gradient")}</p>
-			<div className="heatmap-sidebar__gradients">
-				{[...BUILTIN_GRADIENTS, ...customs].map((g) => (
-					<button
-						key={g.id}
-						className={`heatmap-sidebar__gradient ${g.id === current.id ? "heatmap-sidebar__gradient--active" : ""}`}
-						onClick={() => onSelect(g.id)}
-						title={g.name}
-					>
-						<div
-							className="heatmap-sidebar__gradient-bar"
-							style={{ background: gradientCss(g.stops) }}
-						/>
-					</button>
-				))}
-				<button
-					className="heatmap-sidebar__gradient-new"
-					onClick={() => setEditingId(addCustomGradient(layerId, current).id)}
-					title={MMA.t("Create an editable copy of the selected gradient")}
-				>
-					{MMA.t("+ New")}
-				</button>
-			</div>
-
-			{!isBuiltinGradient(current.id) && (
-				<div className="heatmap-sidebar__editor-actions" style={{ marginTop: 6 }}>
-					<button
-						className="heatmap-sidebar__reset"
-						onClick={() => setEditingId(editing?.id === current.id ? null : current.id)}
-					>
-						{editing?.id === current.id ? MMA.t("Done") : MMA.t("Edit gradient")}
-					</button>
-					<button
-						className="heatmap-sidebar__reset"
-						onClick={() => removeCustomGradient(current.id)}
-					>
-						{MMA.t("Delete")}
-					</button>
-				</div>
-			)}
-
-      {editing && <GradientEditor gradient={editing} />}
-    </>
-  );
-}
-
-function GradientEditor({ gradient: g }: { gradient: HeatmapGradient }) {
-  const [selectedRaw, setSelected] = useState(0);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const colorInputRef = useRef<HTMLInputElement>(null);
-  const selected = Math.min(selectedRaw, g.stops.length - 1);
-  const stop = g.stops[selected];
-
-  const setStops = (stops: GradientStop[]) =>
-    updateCustomGradient(g.id, { stops });
-
-  const posFromClientX = (clientX: number) => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect?.width) return 0;
-    return (clientX - rect.left) / rect.width;
-  };
-
-  const startDrag =
-    (index: number) => (e: React.PointerEvent<HTMLButtonElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.button !== 0) return;
-      setSelected(index);
-
-      const el = e.currentTarget;
-      // Every move recomputes from the drag-start snapshot, so re-sorting mid-drag
-      // can't make the tracked stop drift.
-      const from = g.stops;
-      const onMove = (ev: PointerEvent) => {
-        const next = moveStop(from, index, posFromClientX(ev.clientX));
-        setSelected(next.index);
-        setStops(next.stops);
-      };
-      const onUp = () => {
-        el.removeEventListener("pointermove", onMove);
-        el.removeEventListener("pointerup", onUp);
-        el.removeEventListener("pointercancel", onUp);
-      };
-      el.setPointerCapture(e.pointerId);
-      el.addEventListener("pointermove", onMove);
-      el.addEventListener("pointerup", onUp);
-      el.addEventListener("pointercancel", onUp);
-    };
-
-  const nudge = (index: number) => (e: React.KeyboardEvent) => {
-    const step = e.shiftKey ? 0.05 : 0.01;
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      e.preventDefault();
-      const delta = e.key === "ArrowLeft" ? -step : step;
-      const next = moveStop(g.stops, index, g.stops[index].pos + delta);
-      setSelected(next.index);
-      setStops(next.stops);
-    } else if (e.key === "Delete" || e.key === "Backspace") {
-      e.preventDefault();
-      setStops(removeStop(g.stops, index));
-    }
-  };
-
-	return (
-		<div className="heatmap-sidebar__editor">
-			<input
-				className="heatmap-sidebar__editor-name"
-				value={g.name}
-				onChange={(e) => updateCustomGradient(g.id, { name: e.target.value })}
-				aria-label={MMA.t("Gradient name")}
-			/>
-
-			<div className="heatmap-sidebar__track" ref={trackRef}>
-				<div
-					className="heatmap-sidebar__track-bar"
-					style={{ background: gradientCss(g.stops) }}
-					title={MMA.t("Click to add a stop")}
-					onClick={(e) => {
-						const next = addStopAt(g.stops, posFromClientX(e.clientX));
-						setSelected(next.index);
-						setStops(next.stops);
-					}}
-				/>
-				{g.stops.map((s, i) => (
-					<button
-						key={i}
-						className={`heatmap-sidebar__handle ${i === selected ? "heatmap-sidebar__handle--selected" : ""}`}
-						style={{ left: `${s.pos * 100}%`, background: rgbToHex(s.color) }}
-						onPointerDown={startDrag(i)}
-						onKeyDown={nudge(i)}
-						onDoubleClick={() => colorInputRef.current?.click()}
-						onContextMenu={(e) => {
-							e.preventDefault();
-							setStops(removeStop(g.stops, i));
-						}}
-						title={`${Math.round(s.pos * 100)}% — drag to move, right-click to remove`}
-						aria-label={`Stop ${i + 1} at ${Math.round(s.pos * 100)}%`}
-					/>
-				))}
-			</div>
-
-			{stop && (
-				<div className="heatmap-sidebar__stop-row">
-					<input
-						ref={colorInputRef}
-						type="color"
-						value={rgbToHex(stop.color)}
-						onChange={(e) => setStops(setStopColor(g.stops, selected, hexToRgb(e.target.value)))}
-						aria-label={MMA.t("Stop colour")}
-					/>
-					<input
-						type="number"
-						min={0}
-						max={100}
-						value={Math.round(stop.pos * 100)}
-						onChange={(e) => {
-							const next = moveStop(g.stops, selected, Number(e.target.value) / 100);
-							setSelected(next.index);
-							setStops(next.stops);
-						}}
-						aria-label={MMA.t("Stop position")}
-					/>
-					<span>%</span>
-					<span style={{ flex: 1 }} />
-					<button className="heatmap-sidebar__reset" onClick={() => setStops(reverseStops(g.stops))}>
-						{MMA.t("Reverse")}
-					</button>
-				</div>
-			)}
-
-			<p className="heatmap-sidebar__hint">
-				{g.stops.length <= MIN_STOPS
-					? MMA.t("Click the bar to add a stop ({n} minimum).", { n: MIN_STOPS })
-					: MMA.t("Click the bar to add a stop, right-click a handle to remove it.")}
-			</p>
-		</div>
-	);
 }
 
 function Slider({

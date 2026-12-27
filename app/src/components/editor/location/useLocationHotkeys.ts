@@ -12,7 +12,8 @@ import { sortTagsByMode } from "@/lib/util/util";
 import { useHotkey } from "@/lib/hooks/useHotkey";
 import { useBinding } from "@/lib/util/hotkeys";
 import { getSettings, setSetting, MOVEMENT_CYCLE, MOVEMENT_MODES } from "@/store/settings";
-import { PANO_ZOOM, zoomInStep, zoomOutStep } from "@/lib/sv/constants";
+import { zoomInStep, zoomOutStep } from "@/lib/sv/constants";
+import { panoZoomMin } from "@/lib/sv/panoSingleton";
 import { pointNorthFrame, tweenPov } from "@/lib/sv/tweenPov";
 import { type PanoReference, nearestLinkHeading, followLinkedPanos } from "@/lib/sv/lookup";
 import { toast } from "@/lib/util/toast";
@@ -106,7 +107,7 @@ export function useLocationHotkeys(deps: LocationHotkeyDeps) {
 		cancelTweenRef.current?.();
 		const pov = pano.getPov();
 		const next = pointNorthFrame(pov.heading, pov.pitch);
-		if (next.lookDown) pano.setZoom(PANO_ZOOM.min);
+		if (next.lookDown) pano.setZoom(panoZoomMin(pano));
 		cancelTweenRef.current = tweenPov(pano, next);
 	});
 	useHotkey(useBinding("centerRoad"), () => {
@@ -134,18 +135,18 @@ export function useLocationHotkeys(deps: LocationHotkeyDeps) {
 	useHotkey(useBinding("zoomIn"), () => {
 		const pano = getPano();
 		if (pano && canZoom()) {
-			pano.setZoom(zoomInStep(pano.getZoom()));
+			pano.setZoom(zoomInStep(pano.getZoom(), panoZoomMin(pano)));
 		}
 	});
 	useHotkey(useBinding("zoomOut"), () => {
 		const pano = getPano();
 		if (pano && canZoom()) {
-			pano.setZoom(zoomOutStep(pano.getZoom()));
+			pano.setZoom(zoomOutStep(pano.getZoom(), panoZoomMin(pano)));
 		}
 	});
 	useHotkey(useBinding("panoZoomReset"), () => {
 		const pano = getPano();
-		if (pano && canZoom()) pano.setZoom(PANO_ZOOM.min);
+		if (pano && canZoom()) pano.setZoom(panoZoomMin(pano));
 	});
 	useHotkey(
 		useBinding("copyLink"),

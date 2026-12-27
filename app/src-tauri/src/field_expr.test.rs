@@ -23,6 +23,15 @@ fn run(src: &str, fields: &Row) -> Option<f64> {
 }
 
 #[test]
+fn expressions_combine_conditions_and_wrap_ranges() {
+    let r = row(&[("heading", 350.0), ("altitude", 12.0)]);
+    assert_eq!(run("heading > 300 && altitude > 10", &r), Some(1.0));
+    assert_eq!(run("between(heading, 330, 30)", &r), Some(1.0));
+    assert_eq!(run("`heading` == 350", &r), Some(1.0));
+    assert_eq!(run("!(altitude > 20)", &r), Some(1.0));
+}
+
+#[test]
 fn constants_and_arithmetic_follow_precedence() {
     let none = row(&[]);
     assert_eq!(run("1 + 2 * 3", &none), Some(7.0));

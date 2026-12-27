@@ -18,6 +18,10 @@ import * as picker from "@/store/selectorPick";
 import * as mapList from "@/store/mapList";
 import * as review from "@/lib/review/review";
 import * as commands from "@/lib/commands";
+import * as palette from "@/store/commands";
+import * as gradients from "@/store/gradients";
+import * as gradientLib from "@/lib/util/gradient";
+import * as expr from "@/store/expr";
 import * as tauri from "@/lib/tauri";
 import * as registry from "@/plugins/registry";
 import * as scope from "@/plugins/scope";
@@ -58,6 +62,10 @@ type MapListApi = typeof mapList;
 type ReviewApi = typeof review;
 /** The raw command layer under the app-level API; any of them can change in a release. @unstable */
 type CommandsApi = typeof commands;
+type PaletteApi = typeof palette;
+type GradientsApi = typeof gradients;
+type GradientLibApi = typeof gradientLib;
+type ExprApi = typeof expr;
 type TauriApi = typeof tauri;
 type RegistryApi = typeof registry;
 type ScopeApi = typeof scope;
@@ -98,6 +106,10 @@ export interface MMA
 		MapListApi,
 		ReviewApi,
 		CommandsApi,
+		PaletteApi,
+		GradientsApi,
+		GradientLibApi,
+		ExprApi,
 		TauriApi,
 		RegistryApi,
 		ScopeApi,
@@ -136,6 +148,10 @@ const mma: MMA = {
 	...mapList,
 	...review,
 	...commands,
+	...palette,
+	...gradients,
+	...gradientLib,
+	...expr,
 	...tauri,
 	...registry,
 	...scope,

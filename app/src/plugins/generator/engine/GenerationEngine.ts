@@ -463,7 +463,12 @@ export class GenerationEngine {
 		mode: Exclude<SamplingMode, "random" | "kernels" | "traverse">,
 	): Promise<PointSource> {
 		if (mode === "blueline")
-			return blueLineSource(region.polygon, DISTRIBUTION_EVENNESS[this.settings.distribution]);
+			return blueLineSource(
+				region.polygon,
+				DISTRIBUTION_EVENNESS[this.settings.distribution],
+				undefined,
+				this.settings.probeDensity,
+			);
 		if (mode === "poisson") {
 			const pairs = await cmd.polygonPoissonPoints(region.polygon, 2 * this.settings.radius);
 			const points = pairs.map(([lng, lat]) => ({ lat, lng }));

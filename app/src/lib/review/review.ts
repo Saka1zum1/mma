@@ -215,6 +215,19 @@ export async function reviewNext(): Promise<void> {
 	await gotoCursor(next);
 }
 
+/** Move to the location at `index` in the session's review order, clamped to it, without
+ *  marking anything reviewed. */
+export async function reviewJump(index: number): Promise<void> {
+	if (!session || session.order.length === 0) return;
+	const next = Math.max(0, Math.min(session.order.length - 1, Math.trunc(index)));
+	const cursorId = session.order[next];
+	if (cursorId == null || cursorId === session.cursorId) return;
+	session = { ...session, cursorId };
+	emit("review:changed");
+	scheduleSave();
+	await gotoCursor(session);
+}
+
 /** Step back to the previous location in the session. */
 export async function reviewPrev(): Promise<void> {
 	if (!session) return;

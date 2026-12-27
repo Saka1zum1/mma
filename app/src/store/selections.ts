@@ -133,6 +133,7 @@ function keyForSelector(selector: Selector, locations: number[]): string {
 			(p) =>
 				`filter:${p.field}:${p.op}:${String(p.value)}${p.value2 != null ? `:${String(p.value2)}` : ""}${p.tzLocal ? ":local" : ""}`,
 		)
+		.with({ type: "Where" }, (p) => `where:${p.expr}`)
 		.with(
 			{ type: "Ranked" },
 			(p) => `ranked:${p.expr}:${p.k}:${p.ascending}:${p.selection?.key ?? ""}`,
@@ -620,6 +621,7 @@ export function selectionDisplayName(sel: Selection, tagNames?: Record<number, s
 				return clause(p.op as FilterOp, `${fmtVal(p.value)}..${fmtVal(p.value2)}`);
 			return clause(p.op as FilterOp, fmtVal(p.value));
 		})
+		.with({ type: "Where" }, (p) => p.expr)
 		.with({ type: "Ranked" }, (p) => {
 			const fieldDef = getFieldDef(p.expr);
 			const by = fieldDef?.label ? t(fieldDef.label) : p.expr;

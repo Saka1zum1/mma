@@ -39,6 +39,7 @@ const EVENT_DEFS = {
 	"map:open-failed": event<string>(),
 	"map:close": event<void>(),
 	"store:changed": event<void>(),
+	"commands:changed": event<void>(),
 	/** A plugin's data on the open map changed, including a write not yet saved. */
 	"map-plugin:changed": event<void>(),
 	"render:delta": event<RenderDelta>(),
@@ -53,6 +54,7 @@ const EVENT_DEFS = {
 	"fullscreen:changed": event<void>(),
 	"plugins:changed": event<void>(),
 	"hotkeys:changed": event<void>(),
+	"gradients:changed": event<void>(),
 	"toasts:changed": event<void>(),
 	"jobs:changed": event<void>(),
 	"bulkruns:changed": event<void>(),

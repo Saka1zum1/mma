@@ -12,66 +12,16 @@ import { isNumericField, colorPartition } from "./gradientMath";
 import { useSelectorPick } from "@/store/selectorPick";
 import { usePluginState } from "@/plugins/registry";
 import { useSetting } from "@/store/settings";
+import { GRADIENTS, reverseStops } from "@/lib/util/gradient";
+import { Gradients } from "@/store/gradients";
+import { GradientPicker } from "@/components/primitives/GradientPicker";
 import "./gradient.css";
-import { t, msg } from "@/lib/i18n";
-
-interface GradientPreset {
-	name: string;
-	stops: [number, number, number][];
-}
-
-const PRESETS: GradientPreset[] = [
-	{
-		name: msg("Blue-Red"),
-		stops: [
-			[66, 133, 244],
-			[234, 67, 53],
-		],
-	},
-	{
-		name: msg("Green-Yellow-Red"),
-		stops: [
-			[52, 168, 83],
-			[251, 188, 4],
-			[234, 67, 53],
-		],
-	},
-	{
-		name: msg("Purple-Orange"),
-		stops: [
-			[136, 84, 208],
-			[255, 152, 0],
-		],
-	},
-	{
-		name: msg("Cool-Warm"),
-		stops: [
-			[33, 150, 243],
-			[200, 200, 200],
-			[244, 67, 54],
-		],
-	},
-	{
-		name: "Viridis",
-		stops: [
-			[68, 1, 84],
-			[59, 82, 139],
-			[33, 145, 140],
-			[94, 201, 98],
-			[253, 231, 37],
-		],
-	},
-];
+import { t } from "@/lib/i18n";
 
 const BUCKET_COUNTS = [5, 10, 15, 20];
 
 // Refuse to color a partition into more groups than a human can distinguish.
 const MAX_GROUPS = 100;
-
-const gradientCss = (stops: [number, number, number][]) =>
-	`linear-gradient(to right, ${stops
-		.map((s, i) => `rgb(${s[0]},${s[1]},${s[2]}) ${(i / (stops.length - 1)) * 100}%`)
-		.join(", ")})`;
 
 // Gradient offers Range for numbers and dates (count bins); numeric defaults to Range.
 const gradientOptions = (type: ExtraFieldType) => partitionKeyOptions(type, true);
@@ -101,7 +51,7 @@ export function GradientSidebar({ onClose }: { onClose: () => void }) {
 	// Empty resolves to nothing, so the effective field falls back to the default below.
 	const [fieldKeyRaw, setFieldKey] = usePluginState<string>("gradient", "fieldKey", "");
 	const [projectionIdRaw, setProjectionId] = usePluginState("gradient", "projectionId", RANGE_ID);
-	const [presetIdxRaw, setPresetIdx] = usePluginState("gradient", "presetIdx", 0);
+	const [gradientId, setGradientId] = usePluginState("gradient", "gradientId", GRADIENTS[0].id);
 	const [bucketCount, setBucketCount] = usePluginState("gradient", "bucketCount", 10);
 	const [reversed, setReversed] = usePluginState("gradient", "reversed", false);
 	const [applying, setApplying] = useState(false);
@@ -119,9 +69,8 @@ export function GradientSidebar({ onClose }: { onClose: () => void }) {
 	const fieldKey = fields.some((f) => f.key === fieldKeyRaw)
 		? fieldKeyRaw
 		: defaultGradientField(fields);
-	const presetIdx = presetIdxRaw < PRESETS.length ? presetIdxRaw : 0;
-	const preset = PRESETS[presetIdx];
-	const stops = reversed ? [...preset.stops].reverse() : preset.stops;
+	const gradient = Gradients.find(gradientId) ?? GRADIENTS[0];
+	const stops = reversed ? reverseStops(gradient.stops) : gradient.stops;
 	const fieldOpt = fields.find((f) => f.key === fieldKey);
 	const fieldType = (fieldOpt?.def?.type ?? "string") as ExtraFieldType;
 	const projOptions = useMemo(() => gradientOptions(fieldType), [fieldType]);
@@ -184,7 +133,7 @@ export function GradientSidebar({ onClose }: { onClose: () => void }) {
 	// The result line describes the last apply; stale once any input changes.
 	useEffect(() => {
 		setLastResult(null);
-	}, [fieldKey, projectionId, presetIdx, bucketCount, reversed, picker.selector]);
+	}, [fieldKey, projectionId, gradient, bucketCount, reversed, picker.selector]);
 
 	return (
 		<Sidebar title={t("Gradient")} onBack={onClose} className="gradient-sidebar">
@@ -247,25 +196,7 @@ export function GradientSidebar({ onClose }: { onClose: () => void }) {
 					</Field>
 
 					<Field label={t("Gradient")}>
-						<div className="gradient-sidebar__presets">
-							{PRESETS.map((p, i) => (
-								<button
-									key={p.name}
-									className={`gradient-sidebar__preset ${i === presetIdx ? "gradient-sidebar__preset--active" : ""}`}
-									onClick={() => {
-										setPresetIdx(i);
-									}}
-									title={t(p.name)}
-								>
-									<div
-										className="gradient-sidebar__preset-bar"
-										style={{
-											background: gradientCss(reversed ? [...p.stops].reverse() : p.stops),
-										}}
-									/>
-								</button>
-							))}
-						</div>
+						<GradientPicker value={gradient.id} onChange={setGradientId} reversed={reversed} />
 						<div className="gradient-sidebar__preview-labels">
 							<span>{t("Low")}</span>
 							<span>{t("High")}</span>

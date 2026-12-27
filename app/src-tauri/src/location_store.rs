@@ -1666,12 +1666,13 @@ impl Store {
 
     /// Construct a read-only view over all alive locations for selection resolution.
     pub(crate) fn loc_view(&self) -> selections::LocView<'_> {
-        selections::LocView::new(
+        selections::LocView::with_tags(
             self.batch.as_ref(),
             &self.overlay.dead,
             &self.overlay.patches,
             &self.overlay.adds,
             Some(&self.tags.sets),
+            Some(&self.tags.all),
         )
     }
 
@@ -4618,6 +4619,44 @@ pub fn store_count_by(
     })
 }
 
+/// Group locations by the value of `expr`, stringified.
+#[tauri::command]
+#[specta::specta]
+pub fn store_group_by_expr(
+    webview: tauri::Webview,
+    state: tauri::State<'_, StoreState>,
+    selector: Selector,
+    expr: String,
+) -> AppResult<Vec<selections::PartitionBucket>> {
+    let parsed = crate::field_expr::parse(&expr)?;
+    selector_read!(webview, state, selector, |view, set| {
+        let mut groups: HashMap<String, Vec<u32>> = HashMap::new();
+        view.for_each_within(set, |row| {
+            let key = match crate::field_expr::eval(&parsed, &|name| row.resolve_expr_value(name)) {
+                Some(v) => {
+                    if v.fract() == 0.0 {
+                        format!("{}", v as i64)
+                    } else {
+                        v.to_string()
+                    }
+                }
+                None => return,
+            };
+            groups.entry(key).or_default().push(row.id());
+        });
+        let mut out: Vec<selections::PartitionBucket> = groups
+            .into_iter()
+            .map(|(key, ids)| selections::PartitionBucket {
+                key,
+                ids,
+                bin: None,
+            })
+            .collect();
+        out.sort_by(|a, b| a.key.cmp(&b.key));
+        out
+    })
+}
+
 /// Distinct values of `field` across the selected set, sorted.
 #[tauri::command]
 #[specta::specta]
@@ -4763,6 +4802,76 @@ pub async fn store_merge_duplicates(
             _t.elapsed().as_millis()
         );
         Ok(store.apply_undoable(remove, create))
+    })
+}
+
+#[derive(Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateRank {
+    pub id: u32,
+    pub score: Option<f64>,
+}
+
+/// Score each of `ids` with the map's duplicate preference, best first.
+#[tauri::command]
+#[specta::specta]
+pub async fn store_rank_duplicates(
+    webview: tauri::Webview,
+    state: tauri::State<'_, StoreState>,
+    ids: Vec<u32>,
+    score: Option<String>,
+) -> AppResult<Vec<DuplicateRank>> {
+    let score = selections::parse_duplicate_score(score.as_deref())?;
+    with_store!(webview, state, |store| {
+        let mut ranked: Vec<DuplicateRank> = ids
+            .iter()
+            .filter_map(|&id| store.get_loc_by_id(id))
+            .map(|loc| {
+                let row = selections::RowRef::from_loc(&loc);
+                DuplicateRank {
+                    id: loc.id,
+                    score: crate::field_expr::eval(&score, &|name| row.resolve_field(name)),
+                }
+            })
+            .collect();
+        ranked.sort_by(|a, b| {
+            match (a.score, b.score) {
+                (Some(x), Some(y)) => y.partial_cmp(&x).unwrap_or(std::cmp::Ordering::Equal),
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                (None, None) => std::cmp::Ordering::Equal,
+            }
+            .then_with(|| a.id.cmp(&b.id))
+        });
+        Ok(ranked)
+    })
+}
+
+/// Merge `ids` into one survivor. `keep_id` forces that location to win; otherwise the
+/// map's duplicate score picks it. Tags are unioned. One undoable edit.
+#[tauri::command]
+#[specta::specta]
+pub async fn store_merge_locations(
+    webview: tauri::Webview,
+    state: tauri::State<'_, StoreState>,
+    ids: Vec<u32>,
+    keep_id: Option<u32>,
+    score: Option<String>,
+) -> AppResult<MutationResult> {
+    let score_src = keep_id
+        .map(|id| format!("id == {id}"))
+        .or(score);
+    let score = selections::parse_duplicate_score(score_src.as_deref())?;
+    with_store!(webview, state, |store| {
+        let members: Vec<Location> = ids
+            .iter()
+            .filter_map(|&id| store.get_loc_by_id(id))
+            .collect();
+        if members.len() < 2 {
+            return Ok(store.apply_undoable(Vec::new(), Vec::new()));
+        }
+        let survivor = merge_group(&members, &score);
+        Ok(store.apply_undoable(members, vec![survivor]))
     })
 }
 

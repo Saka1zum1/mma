@@ -13,6 +13,7 @@ import { getMapState, setPluginMode } from "@/store/useMapStore";
 import { getEnabledPlugins } from "@/plugins/registry";
 import { score } from "@/lib/search";
 import { useMapList } from "@/store/mapList";
+import { useEvent } from "@/lib/events";
 import { goToMap } from "@/store/router";
 import { t, msg } from "@/lib/i18n";
 
@@ -113,6 +114,7 @@ const COMMAND_GROUPS: CommandGroup[] = [
 
 function MainCommands() {
 	const ctx = useContext(Ctx);
+	useEvent("commands:changed");
 	const commands = getCommands();
 	const pinnedSet = new Set(useSetting("pinnedCommands"));
 

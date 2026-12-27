@@ -78,6 +78,27 @@ export function VersionHistory({ onClose }: { onClose: () => void }) {
 						{t("No commits yet. Press Commit to create your first version.")}
 					</p>
 				)}
+				{commits.length > 1 && (
+					<div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+						<Button
+							onClick={async () => {
+								try {
+									const dropped = await cmd.storeCollapseHistory(map.meta.id);
+									toast(
+										dropped > 0
+											? t("Collapsed {n} older versions", { n: dropped })
+											: t("History is already a single version"),
+									);
+									onClose();
+								} catch (e) {
+									toast(t("Couldn't collapse history: {error}", { error: String(e) }));
+								}
+							}}
+						>
+							{t("Collapse history")}
+						</Button>
+					</div>
+				)}
 				{commits.length > 0 && (
 					<div style={{ maxHeight: 400, overflowY: "auto" }}>
 						<table style={{ width: "100%", borderCollapse: "collapse" }}>

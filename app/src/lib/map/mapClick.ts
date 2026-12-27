@@ -112,6 +112,8 @@ async function tryAltProviderAtLatLng(
 // Work-area guards live here so neither call site has to repeat them.
 // Alt providers are tried first in priority order; Google is the fallback (or sole
 // provider when no alts are enabled, or alts have fallbackToGoogle set).
+let clickSeq = 0;
+
 export async function createLocationAtLatLng(
 	lat: number,
 	lng: number,
@@ -124,6 +126,7 @@ export async function createLocationAtLatLng(
 	const active = getMapState().activeLocation;
 	if (active != null && isImportPreview(active)) return null;
 
+	const seq = ++clickSeq;
 	const t = trace("add");
 	const alts = getEnabledAltProviders();
 	const ms = getMapState().map?.meta.settings;
@@ -138,6 +141,10 @@ export async function createLocationAtLatLng(
 			triedInjectRace = true;
 			const loc = await createInjectProviderLocationAtLatLng(lat, lng, radiusM);
 			t.step("inject");
+			if (seq !== clickSeq) {
+				t.end({ superseded: true });
+				return null;
+			}
 			if (loc) {
 				t.end();
 				return loc;
@@ -146,6 +153,10 @@ export async function createLocationAtLatLng(
 		}
 		const loc = await tryAltProviderAtLatLng(provider.id, lat, lng);
 		t.step(provider.id);
+		if (seq !== clickSeq) {
+			t.end({ superseded: true });
+			return null;
+		}
 		if (loc) {
 			t.end();
 			return loc;
@@ -170,6 +181,10 @@ export async function createLocationAtLatLng(
 		minRadius: ms?.searchRadius ?? undefined,
 	});
 	t.step("google");
+	if (seq !== clickSeq) {
+		t.end({ superseded: true });
+		return null;
+	}
 	if (!loc) {
 		t.end();
 		if (!opts?.silent && opts?.container)

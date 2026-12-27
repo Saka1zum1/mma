@@ -90,11 +90,18 @@ pub enum Expr {
     /// the row, which is the whole point -- absence is an answer, not a failure.
     Has(String),
     Neg(Box<Expr>),
+    Not(Box<Expr>),
+    And(Box<Expr>, Box<Expr>),
+    Or(Box<Expr>, Box<Expr>),
     Bin(Op, Box<Expr>, Box<Expr>),
     Cmp(FilterOp, Box<Expr>, Box<Expr>),
     /// Lazy: only the taken branch is evaluated, so `if(has(x), x * 2, 0)` is safe.
     If(Box<Expr>, Box<Expr>, Box<Expr>),
     Call(Func, Vec<Expr>),
+    /// `between(x, lo, hi)`: 1 when `x` is in range. `lo > hi` wraps, so heading 330..30 holds.
+    Between(Box<Expr>, Box<Expr>, Box<Expr>),
+    /// `contains(list, value)`: 1 when the list holds `value`.
+    Contains(Box<Expr>, Box<Expr>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -160,6 +167,9 @@ enum Token {
     Ident(String),
     Cmp(FilterOp),
     Op(char),
+    And,
+    Or,
+    Not,
 }
 
 /// How a comparison operator spells itself, for error text.
@@ -217,6 +227,27 @@ fn tokenize(src: &str) -> ExprResult<Vec<Token>> {
                     })
                 }
             }
+        } else if c == '`' {
+            i += 1;
+            let mut text = String::new();
+            loop {
+                let Some(&ch) = chars.get(i) else {
+                    return Err(ExprError::UnterminatedString);
+                };
+                i += 1;
+                match ch {
+                    '`' => break,
+                    '\\' => {
+                        let Some(&esc) = chars.get(i) else {
+                            return Err(ExprError::UnterminatedString);
+                        };
+                        i += 1;
+                        text.push(esc);
+                    }
+                    _ => text.push(ch),
+                }
+            }
+            tokens.push(Token::Ident(text));
         } else if c.is_ascii_alphabetic() || c == '_' {
             let start = i;
             while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
@@ -244,6 +275,15 @@ fn tokenize(src: &str) -> ExprResult<Vec<Token>> {
                 }
             }
             tokens.push(Token::Str(text));
+        } else if c == '&' && chars.get(i + 1) == Some(&'&') {
+            tokens.push(Token::And);
+            i += 2;
+        } else if c == '|' && chars.get(i + 1) == Some(&'|') {
+            tokens.push(Token::Or);
+            i += 2;
+        } else if c == '!' && chars.get(i + 1) != Some(&'=') {
+            tokens.push(Token::Not);
+            i += 1;
         } else if let Some((op, width)) = cmp_at(&chars, i) {
             tokens.push(Token::Cmp(op));
             i += width;
@@ -289,14 +329,40 @@ impl Parser {
     fn arg_list(&mut self) -> ExprResult<Vec<Expr>> {
         let mut args = Vec::new();
         if !self.is_op(')') {
-            args.push(self.comparison()?);
+            args.push(self.or_expr()?);
             while self.is_op(',') {
                 self.pos += 1;
-                args.push(self.comparison()?);
+                args.push(self.or_expr()?);
             }
         }
         self.expect_op(')')?;
         Ok(args)
+    }
+
+    fn or_expr(&mut self) -> ExprResult<Expr> {
+        let mut left = self.and_expr()?;
+        while matches!(self.peek(), Some(Token::Or)) {
+            self.pos += 1;
+            left = Expr::Or(Box::new(left), Box::new(self.and_expr()?));
+        }
+        Ok(left)
+    }
+
+    fn and_expr(&mut self) -> ExprResult<Expr> {
+        let mut left = self.not_expr()?;
+        while matches!(self.peek(), Some(Token::And)) {
+            self.pos += 1;
+            left = Expr::And(Box::new(left), Box::new(self.not_expr()?));
+        }
+        Ok(left)
+    }
+
+    fn not_expr(&mut self) -> ExprResult<Expr> {
+        if matches!(self.peek(), Some(Token::Not)) {
+            self.pos += 1;
+            return Ok(Expr::Not(Box::new(self.not_expr()?)));
+        }
+        self.comparison()
     }
 
     /// One comparison, non-associative: `a < b < c` is a mistake, not a chain.
@@ -364,7 +430,9 @@ impl Parser {
                 self.pos += 1;
                 Ok(Expr::Str(text))
             }
-            Token::Cmp(_) => Err(ExprError::MissingLeftOperand),
+            Token::Cmp(_) | Token::And | Token::Or | Token::Not => {
+                Err(ExprError::MissingLeftOperand)
+            }
             Token::Ident(name) => {
                 self.pos += 1;
                 if !self.is_op('(') {
@@ -378,6 +446,26 @@ impl Parser {
                     self.pos += 1;
                     self.expect_op(')')?;
                     return Ok(Expr::Has(field));
+                }
+                if name == "between" {
+                    self.pos += 1;
+                    let args = self.arg_list()?;
+                    let [value, lo, hi]: [Expr; 3] =
+                        args.try_into().map_err(|_| ExprError::WrongArgCount {
+                            name: "between".into(),
+                            expected: 3,
+                        })?;
+                    return Ok(Expr::Between(Box::new(value), Box::new(lo), Box::new(hi)));
+                }
+                if name == "contains" {
+                    self.pos += 1;
+                    let args = self.arg_list()?;
+                    let [list, value]: [Expr; 2] =
+                        args.try_into().map_err(|_| ExprError::WrongArgCount {
+                            name: "contains".into(),
+                            expected: 2,
+                        })?;
+                    return Ok(Expr::Contains(Box::new(list), Box::new(value)));
                 }
                 if name == "if" {
                     self.pos += 1;
@@ -408,7 +496,7 @@ impl Parser {
             }
             Token::Op('(') => {
                 self.pos += 1;
-                let inner = self.comparison()?;
+                let inner = self.or_expr()?;
                 self.expect_op(')')?;
                 Ok(inner)
             }
@@ -425,13 +513,16 @@ pub fn parse(src: &str) -> ExprResult<Expr> {
         tokens: tokenize(src)?,
         pos: 0,
     };
-    let expr = p.comparison()?;
+    let expr = p.or_expr()?;
     if let Some(tok) = p.peek() {
         let text = match tok {
             Token::Num(v) => v.to_string(),
             Token::Str(s) | Token::Ident(s) => s.clone(),
             Token::Cmp(op) => cmp_symbol(*op).to_string(),
             Token::Op(c) => c.to_string(),
+            Token::And => "&&".into(),
+            Token::Or => "||".into(),
+            Token::Not => "!".into(),
         };
         return Err(ExprError::TrailingToken { token: text });
     }
@@ -446,6 +537,11 @@ pub type Resolver<'a> = dyn Fn(&str) -> Option<serde_json::Value> + 'a;
 pub fn eval(expr: &Expr, field: &Resolver) -> Option<f64> {
     let v = eval_node(expr, field)?;
     v.is_finite().then_some(v)
+}
+
+/// Whether `expr` holds for this row: it evaluates to a non-zero finite number.
+pub fn holds(expr: &Expr, field: &Resolver) -> bool {
+    eval(expr, field).is_some_and(|v| v != 0.0)
 }
 
 /// A comparison operand keeps its JSON type, so `panoId == "abc"` compares strings and
@@ -476,6 +572,31 @@ fn eval_node(expr: &Expr, field: &Resolver) -> Option<f64> {
         },
         Expr::Has(name) => f64::from(u8::from(field(name).is_some())),
         Expr::Neg(arg) => -eval_node(arg, field)?,
+        Expr::Not(arg) => f64::from(u8::from(eval_node(arg, field)? == 0.0)),
+        Expr::And(l, r) => f64::from(u8::from(
+            eval_node(l, field)? != 0.0 && eval_node(r, field)? != 0.0,
+        )),
+        Expr::Or(l, r) => f64::from(u8::from(
+            eval_node(l, field)? != 0.0 || eval_node(r, field)? != 0.0,
+        )),
+        Expr::Between(value, lo, hi) => {
+            let v = eval_node(value, field)?;
+            let lo = eval_node(lo, field)?;
+            let hi = eval_node(hi, field)?;
+            let held = if lo <= hi {
+                v >= lo && v <= hi
+            } else {
+                v >= lo || v <= hi
+            };
+            f64::from(u8::from(held))
+        }
+        Expr::Contains(list, value) => {
+            let held = operand(list, field).zip(operand(value, field));
+            let truth = held.is_some_and(|(list, value)| {
+                compare_filter(&list, FilterOp::Contains, &value, None)
+            });
+            f64::from(u8::from(truth))
+        }
         Expr::Bin(op, l, r) => {
             let l = eval_node(l, field)?;
             let r = eval_node(r, field)?;

@@ -83,7 +83,7 @@ import {
 	exitFullscreenMap,
 } from "./fullscreenModeState";
 import { providerEntriesToPanoDates } from "./panoDate";
-import { applyViewportLock, getViewportLockInfo } from "@/lib/sv/viewportLock";
+import { applyViewportLock } from "@/lib/sv/viewportLock";
 import { resetTrail, pushTrail, clearTrail, faceTrail } from "@/lib/sv/svTrail";
 import {
 	singletonPano,
@@ -358,7 +358,6 @@ export function LocationPreview() {
 		return () => obs.disconnect();
 	}, [isFullscreen, appSettings.showFullscreenTagbar, appSettings.showFullscreenDatePicker]);
 	useEvent("viewport-lock:changed");
-	const lockInfo = getViewportLockInfo();
 
 	useEffect(() => {
 		if (!singletonPano) return;
@@ -1178,15 +1177,6 @@ export function LocationPreview() {
 							onReturnToSpawn={handleReturnToSpawn}
 							altProvider={Boolean(providerSession)}
 						/>
-					)}
-					{lockInfo && (
-						<div className="viewport-lock-badge">
-							{t("VIEWPORT LOCK h {heading} p {pitch} z {zoom}", {
-								heading: lockInfo.relHeading.toFixed(1),
-								pitch: lockInfo.relPitch.toFixed(1),
-								zoom: lockInfo.lockedZoom.toFixed(1),
-							})}
-						</div>
 					)}
 					{isFullscreen && appSettings.showFullscreenMinimap && <FullscreenMiniMap />}
 					{isFullscreen && (

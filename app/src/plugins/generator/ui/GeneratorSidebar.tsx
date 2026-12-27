@@ -315,6 +315,9 @@ function summarizeSettings(s: GeneratorSettings): string {
 
 	if (!traverse) parts.push(t("{radius} radius", { radius: formatDistance(s.radius) }));
 	if (s.samplingMode !== "random") parts.push(t("{mode} sampling", { mode: s.samplingMode }));
+	if (s.samplingMode === "blueline" && s.probeDensity !== 1) {
+		parts.push(t("{density}× probe density", { density: s.probeDensity }));
+	}
 
 	// Date behavior
 	if (s.checkAllDates) parts.push(t("checking all dates"));

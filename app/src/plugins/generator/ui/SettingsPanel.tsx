@@ -957,18 +957,31 @@ export function SettingsPanel({
 					/>
 				)}
 				{settings.samplingMode === "blueline" && (
-					<div className="generator-settings__number">
-						{t("Distribution")}
-						<SegmentedControl
-							value={settings.distribution}
-							onChange={(v) => set("distribution", v as GeneratorSettings["distribution"])}
-							options={[
-								{ value: "density", label: t("Density") },
-								{ value: "balanced", label: t("Balanced") },
-								{ value: "even", label: t("Even") },
-							]}
-						/>
-					</div>
+					<>
+						<div className="generator-settings__number">
+							{t("Distribution")}
+							<SegmentedControl
+								value={settings.distribution}
+								onChange={(v) => set("distribution", v as GeneratorSettings["distribution"])}
+								options={[
+									{ value: "density", label: t("Density") },
+									{ value: "balanced", label: t("Balanced") },
+									{ value: "even", label: t("Even") },
+								]}
+							/>
+						</div>
+						<div className="generator-settings__number">
+							{t("Probe density (×)")}
+							<TextInput
+								type="number"
+								min={0.25}
+								max={8}
+								step={0.25}
+								value={settings.probeDensity}
+								onChange={(e) => set("probeDensity", Number(e.target.value) || 1)}
+							/>
+						</div>
+					</>
 				)}
 				{!traverse && (
 					<Checkbox
