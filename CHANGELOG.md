@@ -1,3 +1,16 @@
+## v0.13.7 - 2026-12-28
+- **Street View Pegman** on the map: drag onto the map to open coverage, hide or show coverage from the control, and pick a **Pegman style** in Settings or map settings. With Pegman enabled, a **minimap sprite** rotates to match your view
+- One **expression language** for filters, rankings, scores, and **apply metadata as tags**: combine conditions, quote awkward field names, and treat tag names as true or false. **Heading** ranges wrap around, like 330° to 30°
+- **Recolor tags** along a gradient or build your own. **Custom gradients** are shared between Recolor, the **Gradient** plugin, and **Heatmap**
+- **Default tag color** in Settings for new tags and imports
+- **Commands** to remove, rename, and recolor the **selected tags**. Tag menu actions that used to say “in selection” are now **in other selections**, and only show when something else is selected
+- The **duplicate locations** pane updates as the map changes, shows what sets each place apart, marks which location a merge keeps, and lets you **merge here** into any duplicate
+- **Map generator**: **probe density** multiplier for Coverage sampling
+- **Cycle marker style** command; click the position in the **review bar** to **jump to a location** number. **Import** can pick any file type
+- The **heatmap** stays hidden on a map until you turn it on
+- Fixed Pegman hover preview when Street View hides its pano UI
+- Alternative Street View providers (Baidu, Tencent, Yandex, Apple Look Around) remain fully supported
+
 ## v0.13.4 - 2026-12-02
 - **LocalGuessr** play UI is rebuilt: classic or endless rounds, timers, streaks, Learnable Meta clues, and a richer sidebar. Past games open a summary or start again with the same rules; stats cover country, provider, mode, and score trend. Guess pins can use a custom avatar image URL. Streaks can reverse-geocode with **Local** or **Nominatim**
 - **Escape** cancels a polygon or measurement in progress; **Backspace** removes the last point. Looking straight down in Street View no longer drifts the cursor, and the panorama fills its panel again after the layout changes
