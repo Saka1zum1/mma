@@ -28,6 +28,7 @@ import { reviewNext, reviewPrev } from "@/lib/review/review";
 import { registerMapKeyActionHandler } from "@/lib/map/mapKeyBindings";
 import { cmd } from "@/lib/commands";
 import { log } from "@/lib/util/log";
+import { isPanoFullscreen } from "@/components/editor/location/fullscreenModeState";
 import { toggleViewportLock } from "@/lib/sv/viewportLock";
 import { sendHideCar } from "./PanoControls";
 import {
@@ -172,6 +173,10 @@ export function useLocationHotkeys(deps: LocationHotkeyDeps) {
 	});
 	useHotkey(useBinding("togglePanoUI"), () => {
 		setSetting("hidePanoUI", !getSettings().hidePanoUI);
+	});
+	useHotkey(useBinding("toggleMinimap"), () => {
+		if (!isPanoFullscreen()) return;
+		setSetting("showFullscreenMinimap", !getSettings().showFullscreenMinimap);
 	});
 	useHotkey(useBinding("cycleMovementMode"), () => {
 		const mode = cycle(MOVEMENT_CYCLE, getSettings().defaultMovementMode);

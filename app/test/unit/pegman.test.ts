@@ -10,6 +10,7 @@ import {
 	swingFrame,
 	tickSwing,
 } from "@/lib/map/pegman/physics";
+import { coveragePreviewThumbnailUrl } from "@/lib/map/pegman/coverage";
 import { isV2Skin, pegmanSkinId, rawSpriteUrl } from "@/lib/map/pegman/sprites";
 
 describe("pegman drop ease", () => {
@@ -89,6 +90,36 @@ describe("pegman skins", () => {
 		expect(isV2Skin("zelda")).toBe(true);
 		expect(rawSpriteUrl("runway", "default")).toContain("/pegman_v3/default/runway-");
 		expect(rawSpriteUrl("dangling", "zelda")).toContain("/pegman_v2/zelda/pegman-dangling-");
+	});
+});
+
+describe("coverage preview thumbnails", () => {
+	const baiduSid = "0902420012250706095336842G5";
+	const tencentSvid = "ABCDEF0123456789AB";
+
+	it("builds Baidu pr3d hover thumbs", () => {
+		const url = coveragePreviewThumbnailUrl("baidu", baiduSid, 48.06)!;
+		expect(url).toContain("qt=pr3d");
+		expect(url).toContain(`panoid=${baiduSid}`);
+		expect(url).toContain("fovy=90");
+		expect(url).toContain("quality=90");
+		expect(url).toContain("width=198");
+		expect(url).toContain("height=108");
+		expect(url).toContain("from=PC");
+		expect(url).toContain("heading=48.06");
+	});
+
+	it("builds Tencent level-0 thumbs", () => {
+		const url = coveragePreviewThumbnailUrl("tencent", tencentSvid, 0)!;
+		expect(url).toContain("/thumb?");
+		expect(url).toContain("level=0");
+		expect(url).toContain(`svid=${tencentSvid}`);
+		expect(url).toContain("from=html5");
+	});
+
+	it("skips Apple and Yandex previews", () => {
+		expect(coveragePreviewThumbnailUrl("apple", "x", 0)).toBeNull();
+		expect(coveragePreviewThumbnailUrl("yandex", "y", 0)).toBeNull();
 	});
 });
 

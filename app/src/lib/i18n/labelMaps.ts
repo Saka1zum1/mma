@@ -113,6 +113,7 @@ export const HOTKEY_LABELS: Record<string, string> = {
 	toggleFullscreen: "Toggle fullscreen",
 	toggleFullscreenMap: "Toggle fullscreen map",
 	toggleHideCar: "Toggle hide car",
+	toggleMinimap: "Toggle minimap",
 	toggleMarkerOpacity: "Toggle marker layer opacity",
 	togglePanoUI: "Toggle pano UI",
 	toggleSelectOnly: "Toggle select-only mode",

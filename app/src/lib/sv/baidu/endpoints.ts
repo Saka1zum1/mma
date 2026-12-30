@@ -51,6 +51,7 @@ export function baiduPr3dThumbUrl(
 		height?: number;
 		fovy?: number;
 		quality?: number;
+		from?: string;
 	},
 ): string {
 	const url = new URL(baiduPanoTileHost(shardFor(panoid)));
@@ -62,6 +63,7 @@ export function baiduPr3dThumbUrl(
 	url.searchParams.set("pitch", String(opts?.pitch ?? 0));
 	url.searchParams.set("width", String(opts?.width ?? 1024));
 	url.searchParams.set("height", String(opts?.height ?? 512));
+	if (opts?.from) url.searchParams.set("from", opts.from);
 	return url.href;
 }
 

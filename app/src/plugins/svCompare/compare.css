@@ -64,6 +64,11 @@
 	justify-content: center;
 	pointer-events: none;
 	min-width: 0;
+	overflow: hidden;
+}
+
+.sv-compare__side.is-collapsed .sv-compare__picker {
+	visibility: hidden;
 }
 
 .sv-compare__picker {
@@ -77,6 +82,10 @@
 
 .sv-compare__date {
 	min-width: 108px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
 	text-align: center;
 }
 
@@ -170,7 +179,6 @@
 .location-preview__panorama.is-comparing .pano-embed-controls > *:not([data-position="top-right"]),
 .location-preview__panorama.is-comparing .compass-tape,
 .location-preview__panorama.is-comparing .viewport-lock-badge,
-.location-preview__panorama.is-comparing .fullscreen-minimap,
 .location-preview__panorama.is-comparing .fullscreen-bottom-tray,
 .location-preview__panorama.is-comparing .fullscreen-date-picker {
 	visibility: hidden;

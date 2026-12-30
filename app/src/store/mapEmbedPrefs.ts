@@ -105,6 +105,11 @@ export function svLayerOpacity(prefs: MapEmbedPrefs): number {
 	return layerOpacity(prefs, "sv");
 }
 
+/** Whether SV coverage is actually on the map (layer enabled in map style and not fully hidden). */
+export function svCoverageShown(prefs: MapEmbedPrefs): boolean {
+	return prefs.showSvCoverage !== false && svLayerOpacity(prefs) > 0;
+}
+
 /** What the unselected marker layers render at. */
 export function markerLayerOpacity(prefs: MapEmbedPrefs): number {
 	return layerOpacity(prefs, "marker");

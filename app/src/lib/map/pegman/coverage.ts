@@ -1,14 +1,37 @@
 /** Nearby Street View peek for Pegman hover, without adding a map location. */
 
+import { baiduPr3dThumbUrl } from "@/lib/sv/baidu/endpoints";
+import { stripBaidu } from "@/lib/sv/baidu/prefix";
 import { clickSearchRadius, lookupStreetView, svThumbnailUrl } from "@/lib/sv/lookup";
 import { getEnabledAltProviders, getProviderSettings } from "@/lib/sv/providers/settings";
 import { isInjectProviderId, raceInjectProvidersNear } from "@/lib/sv/providers/race";
-import { getClosestPano } from "@/lib/sv/lookaround/tile";
-import { META_OPEN } from "@/lib/sv/lookaround/api";
-import { headingPitchDeg } from "@/lib/sv/lookaround/panoExtra";
-import { resolveYandexNear } from "@/lib/sv/yandex/api";
+import { tencentThumbUrl } from "@/lib/sv/tencent/endpoints";
+import { stripTencent } from "@/lib/sv/tencent/prefix";
 import { getMapState } from "@/store/useMapStore";
 import type { LatLng } from "@/types";
+
+/** Hover / map-preview thumb URLs (not full download resolution). */
+export function coveragePreviewThumbnailUrl(
+	provider: string,
+	panoId: string | null,
+	heading: number,
+): string | null {
+	if (!panoId) return null;
+	if (provider === "google") return svThumbnailUrl(panoId, heading, 203, 100);
+	if (provider === "baidu") {
+		return baiduPr3dThumbUrl(stripBaidu(panoId), {
+			heading,
+			pitch: 0,
+			width: 198,
+			height: 108,
+			fovy: 90,
+			quality: 90,
+			from: "PC",
+		});
+	}
+	if (provider === "tencent") return tencentThumbUrl(stripTencent(panoId));
+	return null;
+}
 
 export interface PegmanCoverageHit {
 	lat: number;
@@ -44,47 +67,17 @@ export async function peekCoverageAtLatLng(
 					heading: loc.heading,
 					panoId: loc.panoId,
 					provider: hit.provider,
-					thumbnailUrl: null,
+					thumbnailUrl: coveragePreviewThumbnailUrl(
+						hit.provider,
+						loc.panoId,
+						loc.heading,
+					),
 				};
 			}
 			continue;
 		}
-		if (provider.id === "apple") {
-			try {
-				const pano = await getClosestPano(lat, lng, META_OPEN);
-				if (pano) {
-					const { heading } = headingPitchDeg(pano);
-					return {
-						lat: pano.lat,
-						lng: pano.lon,
-						heading,
-						panoId: pano.panoid,
-						provider: "apple",
-						thumbnailUrl: null,
-					};
-				}
-			} catch {
-				// try the next provider
-			}
-			continue;
-		}
-		if (provider.id === "yandex") {
-			try {
-				const meta = await resolveYandexNear(lat, lng, radiusM);
-				if (meta) {
-					return {
-						lat: meta.lat,
-						lng: meta.lng,
-						heading: meta.heading,
-						panoId: meta.id,
-						provider: "yandex",
-						thumbnailUrl: null,
-					};
-				}
-			} catch {
-				// try the next provider
-			}
-		}
+		// Apple / Yandex: coverage exists but hover previews are not wired yet.
+		if (provider.id === "apple" || provider.id === "yandex") continue;
 	}
 
 	if (alts.length > 0 && !fallbackToGoogle) return null;
@@ -105,7 +98,7 @@ export async function peekCoverageAtLatLng(
 		heading: loc.heading,
 		panoId: loc.panoId,
 		provider: loc.provider ?? "google",
-		thumbnailUrl: loc.panoId ? svThumbnailUrl(loc.panoId, loc.heading, 203, 100) : null,
+		thumbnailUrl: coveragePreviewThumbnailUrl(loc.provider ?? "google", loc.panoId, loc.heading),
 	};
 }
 

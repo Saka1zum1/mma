@@ -3,6 +3,8 @@ import { usePano } from "./panoHost";
 import { loadOpenSV, google } from "@/lib/sv/opensv";
 import type { PanoView as PanoRef } from "@/types";
 import { t } from "@/lib/i18n";
+import { getLocationProvider } from "@/lib/sv/providers/types";
+import { viewerPanoId } from "@/lib/sv/providers/panoIdStorage";
 import type { MovementMode, RoundLocation } from "./game";
 
 export interface PanoHandle {
@@ -62,7 +64,13 @@ export function PanoView({
 		() => ({
 			returnToSpawn: () => {
 				const spawn = spawnRef.current;
-				pano.jump(spawn.panoId || { lat: spawn.lat, lng: spawn.lng }, {
+				// Storage ids are unprefixed; Baidu/Tencent OpenSV inject only loads BAIDU:/TENCENT:.
+				const provider = getLocationProvider(spawn);
+				const panoId =
+					spawn.panoId && (provider === "baidu" || provider === "tencent")
+						? viewerPanoId(provider, spawn.panoId)
+						: spawn.panoId;
+				pano.jump(panoId || { lat: spawn.lat, lng: spawn.lng }, {
 					heading: spawn.heading,
 					pitch: spawn.pitch,
 				});

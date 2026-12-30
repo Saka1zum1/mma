@@ -3,6 +3,7 @@ import {
 	toggledLayer,
 	layerOpacity,
 	svLayerOpacity,
+	svCoverageShown,
 	markerLayerOpacity,
 } from "@/store/mapEmbedPrefs";
 import { DEFAULT_PREFS } from "@/store/mapEmbedPrefs";
@@ -40,5 +41,11 @@ describe("layer opacity", () => {
 			layerOpacity({ ...DEFAULT_PREFS, selectedOpacity: 0.3, selectedVisible: true }, "selected"),
 		).toBe(0.3);
 		expect(layerOpacity({ ...DEFAULT_PREFS, selectedVisible: false }, "selected")).toBe(0);
+	});
+
+	it("svCoverageShown requires map-style layer and opacity visibility", () => {
+		expect(svCoverageShown(DEFAULT_PREFS)).toBe(true);
+		expect(svCoverageShown({ ...DEFAULT_PREFS, showSvCoverage: false })).toBe(false);
+		expect(svCoverageShown({ ...DEFAULT_PREFS, svVisible: false })).toBe(false);
 	});
 });

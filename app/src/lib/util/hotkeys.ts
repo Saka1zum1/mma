@@ -168,6 +168,12 @@ const STATIC_HOTKEY_DEFS = [
 		defaultBinding: "h",
 	},
 	{
+		action: "toggleMinimap",
+		label: msg("Toggle minimap"),
+		group: msg("Location Editor"),
+		defaultBinding: "i",
+	},
+	{
 		action: "cycleMovementMode",
 		label: msg("Cycle movement mode"),
 		group: msg("Location Editor"),

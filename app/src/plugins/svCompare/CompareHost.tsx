@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { mdiCompare } from "@mdi/js";
+import { mdiCompare, mdiMenuDown } from "@mdi/js";
 import { Icon } from "@/components/primitives/Icon";
 import { Tooltip } from "@/components/primitives/Tooltip";
 import { useEvent } from "@/lib/events";
@@ -66,6 +66,12 @@ export function CompareHost() {
 	}, [compareVisible]);
 
 	useEffect(() => {
+		if (snap.mode !== "overlap" || !snap.left || !snap.right) return;
+		if (snap.ratio <= 0 && snap.menu === "left") setCompareMenu("");
+		if (snap.ratio >= 1 && snap.menu === "right") setCompareMenu("");
+	}, [snap.mode, snap.left, snap.right, snap.ratio, snap.menu]);
+
+	useEffect(() => {
 		if (!enabled) return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape" && snap.on && !snap.exiting) {
@@ -96,19 +102,24 @@ export function CompareHost() {
 	const side = (name: CompareSide) => {
 		const date = name === "left" ? snap.left : snap.right;
 		const open = snap.menu === name;
+		const widthPct = name === "left" ? leftPct : 100 - leftPct;
+		const collapsed = snap.mode === "overlap" && both && widthPct <= 0;
 		return (
 			<div
-				className={`sv-compare__side sv-compare__side--${name}`}
-				style={{ width: `${name === "left" ? leftPct : 100 - leftPct}%` }}
+				className={`sv-compare__side sv-compare__side--${name}${collapsed ? " is-collapsed" : ""}`}
+				style={{ width: `${widthPct}%` }}
 			>
 				<div className="sv-compare__picker">
 					<button
 						type="button"
 						className="sv-compare__date"
 						disabled={snap.dates.length < 2}
+						aria-haspopup="listbox"
+						aria-expanded={open}
 						onClick={() => setCompareMenu(name)}
 					>
-						{date?.label ?? t("Pick a date")}
+						<span>{date?.label ?? t("Pick a date")}</span>
+						<Icon path={mdiMenuDown} size={16} />
 					</button>
 					{open && (
 						<div className="sv-compare__menu">

@@ -15,6 +15,10 @@ export function usePanoFullscreen(): boolean {
 	return useEventValue("fullscreen:changed", () => panoFullscreen);
 }
 
+export function isPanoFullscreen(): boolean {
+	return panoFullscreen;
+}
+
 export function togglePanoFullscreen(): void {
 	const next = !panoFullscreen;
 	// Flag before setting: the fullscreenMap watcher reads panoFullscreen.

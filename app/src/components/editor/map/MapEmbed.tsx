@@ -18,7 +18,7 @@ import { useMapSurface } from "@/lib/render/useMapSurface";
 import { Icon } from "@/components/primitives/Icon";
 import { IconButton } from "@/components/primitives/IconButton";
 import { Tooltip } from "@/components/primitives/Tooltip";
-import { svThumbnailUrl, svSearchRadius } from "@/lib/sv/lookup";
+import { peekCoverageAtLatLng } from "@/lib/map/pegman/coverage";
 import { log } from "@/lib/util/log";
 import { getSettings, useSetting } from "@/store/settings";
 import { useMeasure, useMeasureInteraction } from "@/lib/sv/measure";
@@ -56,6 +56,7 @@ import {
 	toggledLayer,
 	layerOpacity,
 	svLayerOpacity,
+	svCoverageShown,
 	type MapEmbedPrefs,
 	type OpacityLayer,
 } from "@/store/mapEmbedPrefs";
@@ -287,8 +288,6 @@ export function MapEmbed({
 			setSvPreview(null);
 			return;
 		}
-		if (!google?.maps) return;
-
 		const offMove = host.on("mousemove", async (ll) => {
 			setSvPreview(null);
 			previewAbortRef.current?.abort();
@@ -301,29 +300,23 @@ export function MapEmbed({
 			await new Promise((r) => setTimeout(r, 300));
 			if (ac.signal.aborted) return;
 
-			const sv = new google.maps.StreetViewService();
-			sv.getPanorama(
-				{
-					location: { lat, lng },
-					radius: svSearchRadius(lat, zoom),
-					sources: [google.maps.StreetViewSource.GOOGLE],
-					preference: google.maps.StreetViewPreference.NEAREST,
-				},
-				async (data: google.maps.StreetViewPanoramaData | null, status: string) => {
-					if (ac.signal.aborted || status !== "OK" || !data?.location?.pano) return;
-					const heading = data.tiles.centerHeading ?? 0;
-					const url = svThumbnailUrl(data.location.pano, heading);
-					try {
-						const res = await fetch(url, { signal: ac.signal });
-						if (!res.ok || ac.signal.aborted) return;
-						const blob = await res.blob();
-						if (ac.signal.aborted) return;
-						setSvPreview({ url: URL.createObjectURL(blob) });
-					} catch {
-						// ignored
-					}
-				},
-			);
+			let hit = null;
+			try {
+				hit = await peekCoverageAtLatLng(lat, lng, zoom);
+			} catch {
+				hit = null;
+			}
+			if (ac.signal.aborted || !hit?.thumbnailUrl) return;
+
+			try {
+				const res = await fetch(hit.thumbnailUrl, { signal: ac.signal });
+				if (!res.ok || ac.signal.aborted) return;
+				const blob = await res.blob();
+				if (ac.signal.aborted) return;
+				setSvPreview({ url: URL.createObjectURL(blob) });
+			} catch {
+				// ignored
+			}
 		});
 
 		const offOut = host.on("mouseout", () => {
@@ -493,20 +486,26 @@ export function MapEmbed({
 					{host && (
 						<PegmanControl
 							host={host}
-							coverageVisible={svLayerOpacity(prefs) > 0}
+							coverageVisible={svCoverageShown(prefs)}
 							measuring={isMeasuring}
 						onToggleCoverage={() => {
 							// Pegman toggle: direct visibility switch, never touches opacityToggleMode.
-							// When turning on, always restore opacity to 1 so coverage is fully visible.
+							// Map-style "Street View" layer uses showSvCoverage; opacity slider uses svVisible.
+							// Turning on must enable both or coverage never mounts on the stack.
 							setPrefs((p) => {
-								const on = svLayerOpacity(p) > 0;
+								const on = svCoverageShown(p);
 								return on
 									? { ...p, svVisible: false }
-									: { ...p, svVisible: true, svOpacity: 1 };
+									: { ...p, showSvCoverage: true, svVisible: true, svOpacity: 1 };
 							});
 						}}
 						onShowCoverage={() =>
-							setPrefs((p) => ({ ...p, svVisible: true, svOpacity: 1 }))
+							setPrefs((p) => ({
+								...p,
+								showSvCoverage: true,
+								svVisible: true,
+								svOpacity: 1,
+							}))
 						}
 							onRestoreCoverage={(visible) => setPrefs((p) => ({ ...p, svVisible: visible }))}
 						/>

@@ -14,6 +14,8 @@ import {
 	type PanoProviderSession,
 } from "@/lib/sv/panoProvider";
 import { getLocationProvider } from "@/lib/sv/providers/types";
+import { prefixBaidu } from "@/lib/sv/baidu/prefix";
+import { prefixTencent } from "@/lib/sv/tencent/prefix";
 import { ensureProviderEnabled } from "@/lib/sv/providers/settings";
 import { installGoogleInjectBridge } from "@/lib/sv/providers/googleInject";
 import { viewportZoomMin } from "@/lib/sv/constants";
@@ -116,8 +118,13 @@ const pano = {
 	jump(target: string | { lat: number; lng: number }, frame?: { heading: number; pitch: number }) {
 		const view = active();
 		if (!view) return;
-		if (typeof target === "string") view.setPano(target);
-		else view.setPosition(target);
+		if (typeof target === "string") {
+			const current = view.getPano() ?? "";
+			let id = target;
+			if (current.startsWith("BAIDU:")) id = prefixBaidu(target);
+			else if (current.startsWith("TENCENT:")) id = prefixTencent(target);
+			view.setPano(id);
+		} else view.setPosition(target);
 		if (frame) view.setPov(frame);
 		notify();
 	},

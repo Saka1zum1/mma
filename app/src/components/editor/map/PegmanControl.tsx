@@ -647,25 +647,8 @@ export function PegmanControl({
 			}
 		};
 
-		const onMapHoverMove = (e: PointerEvent) => {
-			if (s.drag?.moved) return;
-			const target = e.target;
-			if (
-				target instanceof Element &&
-				target.closest(".map-control, .pegman-hover, .embed-controls")
-			)
-				return;
-			scheduleHover(e.clientX, e.clientY, false);
-		};
-		const onMapHoverLeave = () => {
-			if (s.drag?.moved) return;
-			hideHover(true);
-		};
-
 		button.addEventListener("pointerdown", onPointerDown);
 		button.addEventListener("keydown", onKeyDown);
-		s.host.container.addEventListener("pointermove", onMapHoverMove);
-		s.host.container.addEventListener("pointerleave", onMapHoverLeave);
 
 		syncRunway();
 		void applySkin();
@@ -683,8 +666,6 @@ export function PegmanControl({
 			s.host.setDraggable(true);
 			button.removeEventListener("pointerdown", onPointerDown);
 			button.removeEventListener("keydown", onKeyDown);
-			s.host.container.removeEventListener("pointermove", onMapHoverMove);
-			s.host.container.removeEventListener("pointerleave", onMapHoverLeave);
 			s.hover?.remove();
 			s.hover = null;
 			s.flyer = null;
