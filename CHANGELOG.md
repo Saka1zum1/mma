@@ -1,3 +1,8 @@
+## v0.13.8 - 2026-12-31
+- **Pegman hover previews** now cover **Google, Baidu, and Tencent** panoramas
+- Pegman coverage can be toggled on and off directly from the map control
+- New **Toggle minimap** hotkey for quickly showing or hiding the location-editor minimap
+
 ## v0.13.7 - 2026-12-28
 - **Street View Pegman** on the map: drag onto the map to open coverage, hide or show coverage from the control, and pick a **Pegman style** in Settings or map settings. With Pegman enabled, a **minimap sprite** rotates to match your view
 - One **expression language** for filters, rankings, scores, and **apply metadata as tags**: combine conditions, quote awkward field names, and treat tag names as true or false. **Heading** ranges wrap around, like 330° to 30°
