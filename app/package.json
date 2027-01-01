@@ -55,7 +55,7 @@
 		"cmdk": "^1.1.1",
 		"country-flag-emoji-polyfill": "^0.1.8",
 		"i18n-iso-countries": "^7.14.0",
-		"maplibre-gl": "^6.3.0",
+		"maplibre-gl": "^6.4.1",
 		"pbf": "^5.1.0",
 		"pmtiles": "^4.4.1",
 		"react": "^19.2.5",
